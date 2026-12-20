@@ -31,6 +31,10 @@
   <main>
     <!-- ÖZET -->
     <section class="view" data-view="home">
+      <button id="quoteCard" class="quote" aria-label="Başka bir söz göster">
+        <span class="quote-label">✨ Günün sözü</span>
+        <span id="quoteText"></span>
+      </button>
       <div id="alertBox" class="alert" hidden></div>
       <div class="month-nav">
         <button class="icon-btn" data-month="-1" aria-label="Önceki ay">‹</button>
@@ -124,6 +128,7 @@
       <div class="card">
         <h2>Bu ayın özeti</h2>
         <ul class="kv" id="statKv"></ul>
+        <p class="hint" id="rateHint"></p>
       </div>
       <div class="card data-card">
         <h2>Veri</h2>

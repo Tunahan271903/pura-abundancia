@@ -5,10 +5,44 @@ const STORE_KEY = 'pura-abundancia:v2';
 const OLD_KEY = 'pura-abundancia:v1';
 const THEME_KEY = 'pura-abundancia:theme';
 const CUR_KEY = 'pura-abundancia:currency';
+const RATE_KEY = 'pura-abundancia:rates';
+const RATE_URL = 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=TRY,USD';
 
 const SUB_CATEGORIES = ['Eğlence', 'Müzik', 'Yazılım', 'Bulut depolama', 'Spor', 'Faturalar', 'Diğer'];
 const EXPENSE_CATEGORIES = ['Market', 'Yemek', 'Ulaşım', 'Kira', 'Faturalar', 'Abonelik', 'Eğlence', 'Sağlık', 'Giyim', 'Eğitim', 'Diğer'];
 const INCOME_CATEGORIES = ['Maaş', 'Ek gelir', 'Hediye', 'Diğer'];
+const QUOTES = [
+  'Bolluk, şükrettiğim her şeyle çoğalır.',
+  'Param bana kolayca ve bereketle akar.',
+  'Harcadığım her kuruş bana katlanarak geri döner.',
+  'Her gün zenginliğe bir adım daha yaklaşıyorum.',
+  'Bereket hayatımın her alanına yayılıyor.',
+  'Paramı bilinçli yönetiyorum, param da beni büyütüyor.',
+  'Evren bana sınırsız fırsatlar sunuyor.',
+  'Sahip olduklarım için minnettarım, daha fazlasına açığım.',
+  'Bolluk benim doğal hâlim.',
+  'Kazancım her ay artıyor.',
+  'Para, iyilik yapmam için bir araç; ona saygı duyuyorum.',
+  'Biriktirdiğim her lira geleceğime ektiğim bir tohum.',
+  'Hak ettiğim refahı kabul ediyorum.',
+  'Cüzdanım da kalbim gibi dolu.',
+  'Bugün attığım küçük adımlar yarının bolluğunu kuruyor.',
+  'Paramla barışığım; o da benimle.',
+  'Zenginlik önce zihinde başlar, sonra hayata yansır.',
+  'Her fatura, sahip olduğum imkânların bir hatırlatıcısı.',
+  'Bereket kapımı her gün yeniden çalıyor.',
+  'Verdiğim değer, aldığım değeri büyütüyor.',
+  'Finansal özgürlüğüme doğru emin adımlarla ilerliyorum.',
+  'Bolluğu paylaştıkça çoğalıyor.',
+  'İhtiyacım olan her şey doğru zamanda bana geliyor.',
+  'Kontrol bende; harcamalarım hedeflerime hizmet ediyor.',
+  'Şükür, bereketin anahtarıdır.',
+  'Her yeni ay, daha bolluklu bir başlangıç.',
+  'Kazanmak da biriktirmek de benim için kolay.',
+  'Para enerjidir ve bana doğru akıyor.',
+  'Bugün de bolluk içinde, huzurla yaşıyorum.',
+  'Düzenli takip, sağlam bir geleceğin temelidir.',
+];
 const COLORS = ['#0a84ff', '#ff9f0a', '#30d158', '#bf5af2', '#ff375f', '#64d2ff', '#ffd60a', '#ac8e68', '#5e5ce6', '#ff6482', '#66d4cf'];
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -22,6 +56,40 @@ let month = startOfMonth(today()); // seçili ay
 let selDay = today();
 let txFilter = 'all';
 let statType = 'expense';
+let rates = loadRates();
+
+/* ================= Kur ================= */
+// Avrupa Merkez Bankası kurları (frankfurter.dev). Son alınan kur saklanır, çevrimdışıyken o kullanılır.
+function loadRates() {
+  try {
+    const r = JSON.parse(localStorage.getItem(RATE_KEY));
+    if (r && r.r && r.r.TRY > 0 && r.r.USD > 0) return r;
+  } catch { /* yoksay */ }
+  return null;
+}
+async function refreshRates() {
+  try {
+    const res = await fetch(RATE_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    const j = await res.json();
+    if (!(j.rates && j.rates.TRY > 0 && j.rates.USD > 0)) throw new Error();
+    rates = { date: j.date, fetched: Date.now(), r: { EUR: 1, TRY: j.rates.TRY, USD: j.rates.USD } };
+    localStorage.setItem(RATE_KEY, JSON.stringify(rates));
+    render();
+  } catch { /* çevrimdışı: son kur kullanılır */ }
+}
+// Tutarı seçili para birimine çevirir. Kur yoksa ve birim farklıysa null döner.
+function conv(amount, from, to = currency) {
+  if (from === to) return amount;
+  if (!rates) return null;
+  return (amount / rates.r[from]) * rates.r[to];
+}
+function rateText() {
+  if (!rates) return 'Kur bilgisi henüz alınamadı. İnternete bağlanınca diğer para birimleri de çevrilecek.';
+  const d = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' }).format(parseDate(rates.date));
+  return `Kur (${d}): 1 $ = ${fmt(conv(1, 'USD', 'TRY'), 'TRY')} · 1 € = ${fmt(conv(1, 'EUR', 'TRY'), 'TRY')}`;
+}
+function hasOtherCurrencies() { return db.txs.some((t) => t.currency !== currency) || db.subs.some((s) => s.currency !== currency); }
 
 function load() {
   try {
@@ -71,6 +139,7 @@ const shortMonth = new Intl.DateTimeFormat('tr-TR', { month: 'short' });
 const dayFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
 const dateFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' });
 function monthlyCost(s) { return s.period === 'yearly' ? s.amount / 12 : s.amount; }
+function currencyName() { return { TRY: 'TL', USD: 'dolar', EUR: 'euro' }[currency]; }
 
 const colorCache = {};
 function colorFor(cat) {
@@ -87,8 +156,21 @@ function el(tag, cls, text) {
 }
 
 /* ================= Hesaplar ================= */
-function txsIn(m, cur = currency) {
-  return db.txs.filter((t) => t.currency === cur && inMonth(parseDate(t.date), m));
+// Aydaki işlemler, tutarlar seçili para birimine çevrilmiş olarak (kuru olmayanlar atlanır)
+function txsIn(m) {
+  return db.txs
+    .filter((t) => inMonth(parseDate(t.date), m))
+    .map((t) => ({ ...t, amount: conv(t.amount, t.currency) }))
+    .filter((t) => t.amount !== null);
+}
+function subsMonthly() {
+  return db.subs.reduce((a, s) => { const v = conv(monthlyCost(s), s.currency); return v === null ? a : a + v; }, 0);
+}
+// Farklı para birimindeki tutarın altına "≈ ₺..." yazar
+function approx(amount, cur) {
+  if (cur === currency) return null;
+  const v = conv(amount, cur);
+  return v === null ? null : el('div', 'approx', '≈ ' + fmt(v));
 }
 function sum(list, type) { return list.filter((t) => t.type === type).reduce((a, t) => a + t.amount, 0); }
 
@@ -104,6 +186,7 @@ function txRow(t) {
   const right = el('div', 'right');
   right.append(el('div', 'amt ' + (t.type === 'income' ? 'pos' : 'neg'),
     (t.type === 'income' ? '+' : '−') + fmt(t.amount, t.currency)));
+  const ap = approx(t.amount, t.currency); if (ap) right.append(ap);
   li.append(av, info, right);
   return li;
 }
@@ -117,14 +200,18 @@ function subRow(s, { withPaid = true, date = dueDate(s) } = {}) {
   const info = el('div', 'info');
   info.append(el('div', 'name', s.name),
     el('div', 'sub', `${s.category} · ${s.period === 'yearly' ? 'Yıllık' : 'Aylık'} · ${dateFmt.format(date)}`));
+  const paid = isPaid(s);
+  const status = el('span', 'status ' + (paid ? 'ok' : 'no'), paid ? '✓ Ödendi' : 'Ödenmedi');
+  info.append(status);
   const right = el('div', 'right');
   right.append(el('div', 'amt', fmt(s.amount, s.currency)));
+  const ap = approx(s.amount, s.currency); if (ap) right.append(ap);
   const badge = el('span', 'badge ' + (days < 0 ? 'soon' : days <= 3 ? 'soon' : days <= 7 ? 'near' : 'far'),
     days < 0 ? `${-days} gün gecikti` : days === 0 ? 'Bugün' : days === 1 ? 'Yarın' : `${days} gün`);
   right.append(badge);
   if (withPaid && days <= 7) {
     right.append(el('br'));
-    const b = el('button', 'paid-btn', 'Ödendi ✓');
+    const b = el('button', 'paid-btn', 'Öde');
     b.addEventListener('click', (e) => { e.stopPropagation(); markPaid(s.id); });
     right.append(b);
   }
@@ -132,6 +219,11 @@ function subRow(s, { withPaid = true, date = dueDate(s) } = {}) {
   return li;
 }
 
+// Bu dönemin (bir önceki ödeme gününden sonraki) ödemesi yapıldı mı?
+function isPaid(s) {
+  const prev = iso(addPeriod(dueDate(s), s.period, -1));
+  return db.txs.some((t) => t.subId === s.id && (t.dueFor ? t.dueFor >= prev : t.date >= prev));
+}
 // Aboneliği öde: gider kaydı oluştur, sonraki tarihi bir periyot ileri al.
 function markPaid(id) {
   const s = db.subs.find((x) => x.id === id);
@@ -140,7 +232,7 @@ function markPaid(id) {
   const t = today();
   db.txs.push({
     id: uid(), type: 'expense', amount: s.amount, currency: s.currency, category: 'Abonelik',
-    date: iso(due > t ? t : due), note: s.name, subId: s.id,
+    date: iso(due > t ? t : due), note: s.name, subId: s.id, dueFor: iso(due),
   });
   s.nextDate = iso(addPeriod(due, s.period, 1));
   save(); render();
@@ -170,6 +262,7 @@ function renderHome() {
   $('#homeHint').textContent = inc > 0
     ? `Gelirinin %${Math.round((exp / inc) * 100)}'ini harcadın.`
     : (exp > 0 ? 'Bu ay gelir girilmedi.' : 'Bu ay için kayıt yok. + ile gelir veya gider ekle.');
+  if (hasOtherCurrencies()) $('#homeHint').textContent += ' ' + (rates ? `Tüm tutarlar ${currencyName()} cinsinden.` : rateText());
 
   // Uyarı: gecikmiş veya 3 gün içindeki ödemeler (tüm para birimleri)
   const soon = db.subs.filter((s) => daysUntil(dueDate(s)) <= 3);
@@ -198,10 +291,9 @@ function renderTx() {
   list.forEach((t) => (byDay[t.date] = byDay[t.date] || []).push(t));
   Object.entries(byDay).forEach(([d, items]) => {
     const head = el('div', 'day-head');
-    const totals = {};
-    items.forEach((t) => { totals[t.currency] = (totals[t.currency] || 0) + (t.type === 'income' ? t.amount : -t.amount); });
-    head.append(el('span', '', dayFmt.format(parseDate(d))),
-      el('span', '', Object.entries(totals).map(([c, v]) => (v >= 0 ? '+' : '−') + fmt(Math.abs(v), c)).join('  ')));
+    let tot = 0;
+    items.forEach((t) => { const v = conv(t.amount, t.currency) ?? 0; tot += t.type === 'income' ? v : -v; });
+    head.append(el('span', '', dayFmt.format(parseDate(d))), el('span', '', (tot >= 0 ? '+' : '−') + fmt(Math.abs(tot))));
     const ul = el('ul', 'list');
     items.forEach((t) => ul.append(txRow(t)));
     wrap.append(head, ul);
@@ -244,12 +336,13 @@ function renderCal() {
 }
 
 function renderSubs() {
-  const inCur = db.subs.filter((s) => s.currency === currency);
-  const m = inCur.reduce((a, s) => a + monthlyCost(s), 0);
+  const m = subsMonthly();
   $('#subMonthly').textContent = fmt(m);
   $('#subYearly').textContent = fmt(m * 12);
-  const others = db.subs.length - inCur.length;
-  $('#subHint').textContent = `${inCur.length} abonelik bu para biriminde.` + (others ? ` ${others} tanesi diğer para birimlerinde.` : '');
+  const paid = db.subs.filter(isPaid).length;
+  $('#subHint').textContent = db.subs.length
+    ? `Bu dönem: ${paid} ödendi · ${db.subs.length - paid} ödenmedi.` + (hasOtherCurrencies() ? ' ' + rateText() : '')
+    : '';
   const ul = $('#subList'); ul.textContent = '';
   $('#subEmpty').hidden = db.subs.length > 0;
   [...db.subs].sort((a, b) => dueDate(a) - dueDate(b)).forEach((s) => ul.append(subRow(s)));
@@ -305,7 +398,7 @@ function renderStats() {
   const days = inMonth(today(), month) ? today().getDate() : new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const expList = all.filter((t) => t.type === 'expense');
   const biggest = expList.sort((a, b) => b.amount - a.amount)[0];
-  const subCost = db.subs.filter((s) => s.currency === currency).reduce((a, s) => a + monthlyCost(s), 0);
+  const subCost = subsMonthly();
   const rows = [
     ['Gelir', fmt(inc)],
     ['Gider', fmt(exp)],
@@ -318,6 +411,7 @@ function renderStats() {
   ];
   const kv = $('#statKv'); kv.textContent = '';
   rows.forEach(([k, v]) => { const li = el('li'); li.append(el('span', '', k), el('span', '', v)); kv.append(li); });
+  $('#rateHint').textContent = rateText();
 }
 
 /* ================= Formlar ================= */
@@ -360,7 +454,11 @@ txForm.addEventListener('submit', (e) => {
   save(); txSheet.close(); render();
 });
 $('#txDelete').addEventListener('click', () => {
-  db.txs = db.txs.filter((t) => t.id !== txEditing);
+  const t = db.txs.find((x) => x.id === txEditing);
+  const s = t && t.subId && t.dueFor && db.subs.find((x) => x.id === t.subId);
+  // Son abonelik ödemesi silinirse ödeme tarihi geri alınır (Ödenmedi'ye döner)
+  if (s && s.nextDate === iso(addPeriod(parseDate(t.dueFor), s.period, 1))) s.nextDate = t.dueFor;
+  db.txs = db.txs.filter((x) => x.id !== txEditing);
   save(); txSheet.close(); render();
 });
 
@@ -382,7 +480,8 @@ function openSub(id = null) {
   const ul = $('#subHistory'); ul.textContent = '';
   if (s && !hist.length) ul.append(Object.assign(el('li', 'static'), { textContent: 'Henüz ödeme işaretlenmedi.' }));
   hist.forEach((t) => {
-    const li = el('li', 'static');
+    const li = el('li');
+    li.addEventListener('click', () => { subSheet.close(); openTx(t.id); });
     const info = el('div', 'info'); info.append(el('div', 'name', dateFmt.format(parseDate(t.date)) + ' ' + t.date.slice(0, 4)));
     li.append(info, el('div', 'amt neg', fmt(t.amount, t.currency)));
     ul.append(li);
@@ -420,6 +519,16 @@ $$('dialog.sheet').forEach((d) => {
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   $('[data-close]', d).addEventListener('click', () => d.close());
 });
+
+/* ================= Günün sözü ================= */
+// Her gün aynı söz gelir; karta dokununca başka bir söz gösterilir.
+let quoteIdx = Math.floor(today() / 86400000) % QUOTES.length;
+function showQuote() { $('#quoteText').textContent = QUOTES[quoteIdx]; }
+$('#quoteCard').addEventListener('click', () => {
+  let n; do { n = Math.floor(Math.random() * QUOTES.length); } while (n === quoteIdx && QUOTES.length > 1);
+  quoteIdx = n; showQuote();
+});
+showQuote();
 
 /* ================= Gezinme ================= */
 $$('.tabbar button').forEach((b) => b.addEventListener('click', () => { view = b.dataset.tab; render(); window.scrollTo(0, 0); }));
@@ -482,7 +591,8 @@ $('#importFile').addEventListener('change', async (e) => {
 applyTheme();
 save();
 render();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+refreshRates();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); refreshRates(); } });
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
 }
