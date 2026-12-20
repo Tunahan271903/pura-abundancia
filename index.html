@@ -17,91 +17,196 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Pura Abundancia</h1>
-    <button id="themeBtn" class="icon-btn" aria-label="Temayı değiştir">◐</button>
+    <h1 id="viewTitle">Özet</h1>
+    <div class="top-actions">
+      <div class="seg small" id="currencySeg">
+        <button data-cur="TRY" class="active">₺</button>
+        <button data-cur="USD">$</button>
+        <button data-cur="EUR">€</button>
+      </div>
+      <button id="themeBtn" class="icon-btn" aria-label="Temayı değiştir">◐</button>
+    </div>
   </header>
 
   <main>
-    <section class="card summary" aria-label="Özet">
-      <div class="seg" role="tablist" id="currencySeg">
-        <button data-cur="TRY" class="active">TL</button>
-        <button data-cur="USD">USD</button>
-        <button data-cur="EUR">EUR</button>
+    <!-- ÖZET -->
+    <section class="view" data-view="home">
+      <div id="alertBox" class="alert" hidden></div>
+      <div class="month-nav">
+        <button class="icon-btn" data-month="-1" aria-label="Önceki ay">‹</button>
+        <strong class="month-label"></strong>
+        <button class="icon-btn" data-month="1" aria-label="Sonraki ay">›</button>
       </div>
-      <div class="totals">
-        <div>
-          <span class="label">Aylık</span>
-          <span class="value" id="monthlyTotal">0</span>
+      <div class="card">
+        <span class="label">Bu ay kalan</span>
+        <span class="value big" id="homeNet">0</span>
+        <div class="totals">
+          <div><span class="label">Gelir</span><span class="value pos" id="homeIncome">0</span></div>
+          <div><span class="label">Gider</span><span class="value neg" id="homeExpense">0</span></div>
         </div>
-        <div>
-          <span class="label">Yıllık</span>
-          <span class="value" id="yearlyTotal">0</span>
-        </div>
+        <div class="bar"><div id="homeBar"></div></div>
+        <p class="hint" id="homeHint"></p>
       </div>
-      <p class="hint" id="summaryHint"></p>
-    </section>
-
-    <section class="card" aria-label="Kategori grafiği" id="chartCard">
-      <h2>Kategoriler <small>(aylık)</small></h2>
-      <div class="chart-wrap">
-        <svg id="donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
-        <ul id="legend"></ul>
-      </div>
-    </section>
-
-    <section aria-label="Abonelikler">
       <h2 class="section-title">Yaklaşan ödemeler</h2>
-      <ul id="list" class="list"></ul>
-      <p id="empty" class="empty">Henüz abonelik yok. Sağ alttaki + ile ekleyin.</p>
+      <ul id="homeUpcoming" class="list"></ul>
+      <h2 class="section-title">Son işlemler</h2>
+      <ul id="homeRecent" class="list"></ul>
     </section>
 
-    <section class="card data-card">
-      <h2>Veri</h2>
-      <div class="row-btns">
-        <button id="exportBtn" class="btn-secondary">Yedeği dışa aktar</button>
-        <label class="btn-secondary">Yedeği içe aktar
-          <input type="file" id="importFile" accept="application/json" hidden>
-        </label>
+    <!-- İŞLEMLER -->
+    <section class="view" data-view="tx" hidden>
+      <div class="month-nav">
+        <button class="icon-btn" data-month="-1" aria-label="Önceki ay">‹</button>
+        <strong class="month-label"></strong>
+        <button class="icon-btn" data-month="1" aria-label="Sonraki ay">›</button>
       </div>
-      <p class="hint">Veriler yalnızca bu cihazda saklanır.</p>
+      <div class="seg" id="txFilter">
+        <button data-f="all" class="active">Tümü</button>
+        <button data-f="income">Gelir</button>
+        <button data-f="expense">Gider</button>
+      </div>
+      <div id="txGroups"></div>
+    </section>
+
+    <!-- TAKVİM -->
+    <section class="view" data-view="cal" hidden>
+      <div class="month-nav">
+        <button class="icon-btn" data-month="-1" aria-label="Önceki ay">‹</button>
+        <strong class="month-label"></strong>
+        <button class="icon-btn" data-month="1" aria-label="Sonraki ay">›</button>
+      </div>
+      <div class="card cal-card">
+        <div class="cal-head"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-legend"><span><i class="d inc"></i>Gelir</span><span><i class="d exp"></i>Gider</span><span><i class="d sub"></i>Planlı ödeme</span></div>
+      </div>
+      <h2 class="section-title" id="calDayTitle"></h2>
+      <ul id="calDayList" class="list"></ul>
+    </section>
+
+    <!-- ABONELİKLER -->
+    <section class="view" data-view="subs" hidden>
+      <div class="card">
+        <div class="totals">
+          <div><span class="label">Aylık</span><span class="value" id="subMonthly">0</span></div>
+          <div><span class="label">Yıllık</span><span class="value" id="subYearly">0</span></div>
+        </div>
+        <p class="hint" id="subHint"></p>
+      </div>
+      <ul id="subList" class="list"></ul>
+      <p id="subEmpty" class="empty">Henüz abonelik yok.</p>
+      <button class="btn-wide" id="addSubBtn">+ Abonelik ekle</button>
+    </section>
+
+    <!-- ANALİZ -->
+    <section class="view" data-view="stats" hidden>
+      <div class="month-nav">
+        <button class="icon-btn" data-month="-1" aria-label="Önceki ay">‹</button>
+        <strong class="month-label"></strong>
+        <button class="icon-btn" data-month="1" aria-label="Sonraki ay">›</button>
+      </div>
+      <div class="card">
+        <h2>Son 6 ay</h2>
+        <div id="barChart" class="bar-chart"></div>
+        <div class="cal-legend"><span><i class="d inc"></i>Gelir</span><span><i class="d exp"></i>Gider</span></div>
+      </div>
+      <div class="card">
+        <div class="seg" id="statType">
+          <button data-t="expense" class="active">Giderler</button>
+          <button data-t="income">Gelirler</button>
+        </div>
+        <div class="chart-wrap">
+          <svg id="donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
+          <ul id="legend"></ul>
+        </div>
+        <p class="empty" id="donutEmpty" hidden>Bu ay kayıt yok.</p>
+      </div>
+      <div class="card">
+        <h2>Bu ayın özeti</h2>
+        <ul class="kv" id="statKv"></ul>
+      </div>
+      <div class="card data-card">
+        <h2>Veri</h2>
+        <div class="row-btns">
+          <button id="exportBtn" class="btn-secondary">Yedeği dışa aktar</button>
+          <label class="btn-secondary">Yedeği içe aktar
+            <input type="file" id="importFile" accept="application/json" hidden>
+          </label>
+        </div>
+        <p class="hint" id="dataHint">Veriler yalnızca bu cihazda saklanır.</p>
+      </div>
     </section>
   </main>
 
-  <button id="addBtn" class="fab" aria-label="Abonelik ekle">+</button>
+  <button id="addBtn" class="fab" aria-label="Ekle">+</button>
 
-  <dialog id="sheet">
-    <form id="form" method="dialog">
+  <nav class="tabbar">
+    <button data-tab="home" class="active"><span>◉</span>Özet</button>
+    <button data-tab="tx"><span>☰</span>İşlemler</button>
+    <button data-tab="cal"><span>▦</span>Takvim</button>
+    <button data-tab="subs"><span>↻</span>Abonelik</button>
+    <button data-tab="stats"><span>%</span>Analiz</button>
+  </nav>
+
+  <!-- İşlem formu -->
+  <dialog id="txSheet" class="sheet">
+    <form id="txForm" method="dialog">
       <div class="sheet-head">
-        <button type="button" id="cancelBtn" class="link-btn">Vazgeç</button>
-        <strong id="sheetTitle">Yeni abonelik</strong>
+        <button type="button" class="link-btn" data-close>Vazgeç</button>
+        <strong id="txTitle">Yeni işlem</strong>
+        <button type="submit" class="link-btn bold">Kaydet</button>
+      </div>
+      <div class="seg type-seg" id="txType">
+        <button type="button" data-type="expense" class="active">Gider</button>
+        <button type="button" data-type="income">Gelir</button>
+      </div>
+      <div class="group">
+        <label>Tutar<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0"></label>
+        <label>Para birimi
+          <select name="currency"><option value="TRY">TL</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
+        </label>
+        <label>Kategori<input name="category" list="txCats" required maxlength="30" placeholder="Seç veya yaz"></label>
+        <datalist id="txCats"></datalist>
+        <label>Tarih<input name="date" type="date" required></label>
+      </div>
+      <div class="group">
+        <label>Not<input name="note" maxlength="80" placeholder="İsteğe bağlı"></label>
+      </div>
+      <button type="button" class="danger" id="txDelete" hidden>İşlemi sil</button>
+    </form>
+  </dialog>
+
+  <!-- Abonelik formu -->
+  <dialog id="subSheet" class="sheet">
+    <form id="subForm" method="dialog">
+      <div class="sheet-head">
+        <button type="button" class="link-btn" data-close>Vazgeç</button>
+        <strong id="subTitle">Yeni abonelik</strong>
         <button type="submit" class="link-btn bold">Kaydet</button>
       </div>
       <div class="group">
         <label>Ad<input name="name" required maxlength="40" placeholder="Örn. Netflix"></label>
-        <label>Kategori<input name="category" list="cats" required maxlength="30" placeholder="Seç veya yaz"></label>
-        <datalist id="cats"></datalist>
+        <label>Kategori<input name="category" list="subCats" required maxlength="30" placeholder="Seç veya yaz"></label>
+        <datalist id="subCats"></datalist>
       </div>
       <div class="group">
         <label>Tutar<input name="amount" type="number" inputmode="decimal" step="0.01" min="0" required></label>
         <label>Para birimi
-          <select name="currency">
-            <option value="TRY">TL</option>
-            <option value="USD">USD</option>
-            <option value="EUR">EUR</option>
-          </select>
+          <select name="currency"><option value="TRY">TL</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
         </label>
         <label>Periyot
-          <select name="period">
-            <option value="monthly">Aylık</option>
-            <option value="yearly">Yıllık</option>
-          </select>
+          <select name="period"><option value="monthly">Aylık</option><option value="yearly">Yıllık</option></select>
         </label>
         <label>Sonraki ödeme<input name="nextDate" type="date" required></label>
       </div>
       <div class="group">
         <label>Not<input name="note" maxlength="80" placeholder="İsteğe bağlı"></label>
       </div>
-      <button type="button" id="deleteBtn" class="danger" hidden>Aboneliği sil</button>
+      <div id="subHistoryWrap" hidden>
+        <h2 class="section-title">Ödeme geçmişi</h2>
+        <ul id="subHistory" class="list"></ul>
+      </div>
+      <button type="button" class="danger" id="subDelete" hidden>Aboneliği sil</button>
     </form>
   </dialog>
 
