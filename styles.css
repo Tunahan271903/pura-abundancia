@@ -222,3 +222,7 @@ body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .status { display: inline-block; font-size: 12px; font-weight: 600; margin-top: 3px; }
 .status.ok { color: var(--ok); }
 .status.no { color: var(--muted); }
+.streak { display: flex; gap: 12px; align-items: center; }
+.streak-icon { font-size: 30px; }
+.streak strong { display: block; }
+.streak .hint { display: block; margin-top: 2px; }

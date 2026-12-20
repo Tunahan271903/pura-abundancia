@@ -274,6 +274,7 @@ function renderHome() {
       soon.map((s) => s.name).join(', ');
   }
 
+  renderStreak();
   const up = $('#homeUpcoming'); up.textContent = '';
   [...db.subs].sort((a, b) => dueDate(a) - dueDate(b)).slice(0, 4).forEach((s) => up.append(subRow(s)));
   const rec = $('#homeRecent'); rec.textContent = '';
@@ -519,6 +520,41 @@ $$('dialog.sheet').forEach((d) => {
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   $('[data-close]', d).addEventListener('click', () => d.close());
 });
+
+/* ================= Bilinçli gün serisi ================= */
+// Planlı ödemeler (abonelik, kira, faturalar) dışında harcama yapılmayan ardışık günler.
+const PLANNED = new Set(['Abonelik', 'Kira', 'Faturalar']);
+function isFreeSpend(t) { return t.type === 'expense' && !t.subId && !PLANNED.has(t.category); }
+function streakInfo() {
+  if (!db.txs.length) return null;
+  const first = db.txs.reduce((m, t) => (t.date < m ? t.date : m), db.txs[0].date);
+  const spentDays = new Set(db.txs.filter(isFreeSpend).map((t) => t.date));
+  // Gün bitmeden bugün sayılmaz; bugün harcama yoksa seri yine devam ediyor sayılır.
+  let d = today(); const todayClean = !spentDays.has(iso(d));
+  d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  let n = 0;
+  while (iso(d) >= first && !spentDays.has(iso(d))) { n++; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
+  // En uzun seri
+  let best = 0, run = 0;
+  for (let x = parseDate(first); x < today(); x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 1)) {
+    run = spentDays.has(iso(x)) ? 0 : run + 1; best = Math.max(best, run);
+  }
+  const monthDays = [...Array(today().getDate() - 1)].map((_, i) => iso(new Date(today().getFullYear(), today().getMonth(), i + 1)))
+    .filter((x) => x >= first && !spentDays.has(x)).length;
+  return { n, best, todayClean, monthDays };
+}
+function renderStreak() {
+  const info = streakInfo();
+  $('#streakCard').hidden = !info;
+  if (!info) return;
+  const { n, best, todayClean, monthDays } = info;
+  $('#streakTitle').textContent = n > 0 ? `${n} gündür bilinçli harcıyorsun` : 'Bilinçli gün serisi';
+  let text;
+  if (n === 0) text = todayClean ? 'Bugün yeni bir serinin ilk günü olabilir. 🌿' : 'Paranı keyifle kullandın, bereketi akışta tut. Yarın yeni bir seri başlar.';
+  else if (n >= best && n > 1) text = 'Bu senin en uzun serin! Bolluğun büyüyor. ✨';
+  else text = `En uzun serin ${best} gün. Bu ay ${monthDays} günü bilinçli geçirdin.`;
+  $('#streakText').textContent = text;
+}
 
 /* ================= Günün sözü ================= */
 // Her gün aynı söz gelir; karta dokununca başka bir söz gösterilir.
