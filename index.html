@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -36,6 +36,7 @@
         <span id="quoteText"></span>
       </button>
       <div id="alertBox" class="alert" hidden></div>
+      <div class="card recap" id="homeRecap" hidden></div>
       <div class="card streak" id="streakCard" hidden>
         <span class="streak-icon">🌱</span>
         <div><strong id="streakTitle"></strong><span class="hint" id="streakText"></span></div>
@@ -55,6 +56,7 @@
         <div class="bar"><div id="homeBar"></div></div>
         <p class="hint" id="homeHint"></p>
         <div class="share" id="shareBox" hidden>💝 <span id="shareText"></span></div>
+        <div class="share invest" id="investBox" hidden>🌟 <span id="investText"></span></div>
       </div>
       <h2 class="section-title">Yaklaşan ödemeler</h2>
       <ul id="homeUpcoming" class="list"></ul>
@@ -102,6 +104,10 @@
         </div>
         <p class="hint" id="subHint"></p>
       </div>
+      <div class="card aware" id="awareCard" hidden>
+        <strong>💭 Farkındalık</strong>
+        <p id="awareText"></p>
+      </div>
       <ul id="subList" class="list"></ul>
       <p id="subEmpty" class="empty">Henüz abonelik yok.</p>
       <button class="btn-wide" id="addSubBtn">+ Abonelik ekle</button>
@@ -109,11 +115,12 @@
 
     <!-- ANALİZ -->
     <section class="view" data-view="stats" hidden>
-      <div class="month-nav">
+      <div class="month-nav" id="statsMonthNav">
         <button class="icon-btn" data-month="-1" aria-label="Önceki ay">‹</button>
         <strong class="month-label"></strong>
         <button class="icon-btn" data-month="1" aria-label="Sonraki ay">›</button>
       </div>
+      <div class="card recap" id="statsRecap"></div>
       <div class="card">
         <h2>Son 6 ay</h2>
         <div id="barChart" class="bar-chart"></div>
@@ -211,6 +218,7 @@
       </div>
       <div class="group">
         <label>Not<input name="note" maxlength="80" placeholder="İsteğe bağlı"></label>
+        <label>Az kullanıyorum<input name="unused" type="checkbox" class="switch"></label>
       </div>
       <div id="subHistoryWrap" hidden>
         <h2 class="section-title">Ödeme geçmişi</h2>
@@ -228,6 +236,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

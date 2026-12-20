@@ -251,3 +251,11 @@ body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 @keyframes fadeIn { from { opacity: 0; } }
 
 [hidden] { display: none !important; }
+
+/* ---------- v6: yatırım, özet, farkındalık ---------- */
+.share.invest { background: rgba(10,132,255,.1); margin-top: 8px; }
+.recap h2 { font-size: 17px; margin: 0 0 6px; }
+.aware { background: rgba(191,90,242,.1); }
+.aware p { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
+.status.tag { color: #bf5af2; font-weight: 500; }
+input.switch { flex: 0 0 auto; width: 22px; height: 22px; accent-color: var(--ok); }

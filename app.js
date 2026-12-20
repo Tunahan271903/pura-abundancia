@@ -9,7 +9,9 @@ const RATE_KEY = 'pura-abundancia:rates';
 const RATE_URL = 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=TRY,USD';
 
 const SUB_CATEGORIES = ['Eğlence', 'Müzik', 'Yazılım', 'Bulut depolama', 'Spor', 'Faturalar', 'Diğer'];
-const EXPENSE_CATEGORIES = ['Market', 'Yemek', 'Ulaşım', 'Kira', 'Faturalar', 'Abonelik', 'Eğlence', 'Sağlık', 'Giyim', 'Eğitim', 'Bağış', 'Hediye', 'Diğer'];
+const EXPENSE_CATEGORIES = ['Market', 'Yemek', 'Ulaşım', 'Kira', 'Faturalar', 'Abonelik', 'Eğlence', 'Sağlık', 'Giyim', 'Eğitim', 'Kitap', 'Kurs', 'Spor', 'Kendine yatırım', 'Bağış', 'Hediye', 'Diğer'];
+// Kendine yatırım payı: bu kategorilerdeki akışlar ayrıca gösterilir
+const INVEST_CATEGORIES = new Set(['Eğitim', 'Kitap', 'Kurs', 'Spor', 'Kendine yatırım', 'Kişisel gelişim']);
 // Paylaşım payı: bu kategorilerdeki akışlar "verdiğin bereket" sayılır
 const SHARE_CATEGORIES = new Set(['Bağış', 'Hediye', 'Paylaşım', 'Sadaka', 'Yardım']);
 const INCOME_CATEGORIES = ['Maaş', 'Ek gelir', 'Hediye', 'Diğer'];
@@ -174,6 +176,7 @@ function approx(amount, cur) {
   const v = conv(amount, cur);
   return v === null ? null : el('div', 'approx', '≈ ' + fmt(v));
 }
+function investedIn(list) { return list.filter((t) => t.type === 'expense' && INVEST_CATEGORIES.has(t.category)).reduce((a, t) => a + t.amount, 0); }
 function sharedIn(list) { return list.filter((t) => t.type === 'expense' && SHARE_CATEGORIES.has(t.category)).reduce((a, t) => a + t.amount, 0); }
 function sum(list, type) { return list.filter((t) => t.type === type).reduce((a, t) => a + t.amount, 0); }
 
@@ -206,6 +209,7 @@ function subRow(s, { withPaid = true, date = dueDate(s) } = {}) {
   const paid = isPaid(s);
   const status = el('span', 'status ' + (paid ? 'ok' : 'no'), paid ? '✓ Ödendi' : 'Ödenmedi');
   info.append(status);
+  if (s.unused) info.append(el('span', 'status tag', ' · 💭 Az kullanıyorum'));
   const right = el('div', 'right');
   right.append(el('div', 'amt', fmt(s.amount, s.currency)));
   const ap = approx(s.amount, s.currency); if (ap) right.append(ap);
@@ -268,6 +272,14 @@ function renderHome() {
   const shared = sharedIn(list);
   $('#shareBox').hidden = shared <= 0;
   $('#shareText').textContent = `Bu ay verdiğin bereket: ${fmt(shared)}. Paylaştıkça çoğalıyor.`;
+  const invested = investedIn(list);
+  $('#investBox').hidden = invested <= 0;
+  $('#investText').textContent = `Bu ay kendine yatırımın: ${fmt(invested)}. En değerli yatırım sensin.`;
+  // Ayın ilk 5 günü geçen ayın bereket özeti Özet'te görünür
+  const t0 = today();
+  const showRecap = inMonth(month, t0) && t0.getDate() <= 5 && txsIn(addMonths(month, -1)).length > 0;
+  $('#homeRecap').hidden = !showRecap;
+  if (showRecap) fillRecap($('#homeRecap'), addMonths(month, -1));
   if (hasOtherCurrencies()) $('#homeHint').textContent += ' ' + (rates ? `Tüm tutarlar ${currencyName()} cinsinden.` : rateText());
 
   // Uyarı: gecikmiş veya 3 gün içindeki ödemeler (tüm para birimleri)
@@ -350,12 +362,46 @@ function renderSubs() {
   $('#subHint').textContent = db.subs.length
     ? `Bu dönem: ${paid} ödendi · ${db.subs.length - paid} ödenmedi.` + (hasOtherCurrencies() ? ' ' + rateText() : '')
     : '';
+  const unused = db.subs.filter((s) => s.unused);
+  $('#awareCard').hidden = unused.length === 0;
+  if (unused.length) {
+    const free = unused.reduce((a, s) => { const v = conv(monthlyCost(s), s.currency); return v === null ? a : a + v; }, 0);
+    $('#awareText').textContent = `Az kullandığını işaretlediğin ${unused.length} abonelik (${unused.map((s) => s.name).join(', ')}) ` +
+      `ayda ${fmt(free)}, yılda ${fmt(free * 12)} tutuyor. Bırakırsan bu bereket sana daha çok yarayan bir yere akabilir.`;
+  }
   const ul = $('#subList'); ul.textContent = '';
   $('#subEmpty').hidden = db.subs.length > 0;
   [...db.subs].sort((a, b) => dueDate(a) - dueDate(b)).forEach((s) => ul.append(subRow(s)));
 }
 
+// Bir ayın bereket özeti kartı
+function fillRecap(box, m) {
+  const list = txsIn(m);
+  const inc = sum(list, 'income'), exp = sum(list, 'expense');
+  const saved = inc - exp;
+  const first = db.txs.length ? db.txs.reduce((a, t) => (t.date < a ? t.date : a), db.txs[0].date) : null;
+  const spent = new Set(db.txs.filter(isFreeSpend).map((t) => t.date));
+  const last = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+  let mindful = 0;
+  for (let d = new Date(m); d <= last && d < today(); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    if (first && iso(d) >= first && !spent.has(iso(d))) mindful++;
+  }
+  const done = last < today();
+  box.textContent = '';
+  box.append(el('h2', '', `✨ ${monthFmt.format(m)} bereket özeti`));
+  const ul = el('ul', 'kv');
+  [['Gelen bereket', fmt(inc)], ['Paylaştığın', fmt(sharedIn(list))], ['Kendine yatırımın', fmt(investedIn(list))],
+    [saved >= 0 ? 'Biriktirdiğin' : 'Birikimden akan', fmt(Math.abs(saved))], ['Bilinçli gün', `${mindful} gün`]]
+    .forEach(([k, v]) => { const li = el('li'); li.append(el('span', '', k), el('span', '', v)); ul.append(li); });
+  box.append(ul);
+  const msg = !list.length ? 'Bu ay için henüz kayıt yok.'
+    : saved > 0 ? `${done ? 'Bu ayı' : 'Şimdilik'} ${fmt(saved)} birikimle ${done ? 'kapattın' : 'ilerliyorsun'}. Bereketin büyüyor. 🌿`
+      : 'Bu ay bereket akışta oldu. Yeni ay, yeni bolluk. 🌱';
+  box.append(el('p', 'hint', msg));
+}
+
 function renderStats() {
+  fillRecap($('#statsRecap'), month);
   // Son 6 ay çubuk grafik
   const chart = $('#barChart'); chart.textContent = '';
   const months = [...Array(6)].map((_, i) => addMonths(month, i - 5));
@@ -411,6 +457,7 @@ function renderStats() {
     ['Akış', fmt(exp)],
     ['Bereketin', fmt(inc - exp)],
     ['Verdiğin bereket', fmt(sharedIn(all))],
+    ['Kendine yatırımın', fmt(investedIn(all))],
     ['Biriken bereket oranı', inc > 0 ? `%${Math.round(((inc - exp) / inc) * 100)}` : '—'],
     ['Günlük ortalama akış', fmt(exp / days)],
     ['Geçen aya göre akış', prevExp > 0 ? `${exp >= prevExp ? '+' : '−'}%${Math.abs(Math.round(((exp - prevExp) / prevExp) * 100))}` : '—'],
@@ -484,6 +531,7 @@ function openSub(id = null) {
   const f = subForm.elements;
   if (s) ['name', 'category', 'amount', 'currency', 'period', 'nextDate', 'note'].forEach((k) => { f[k].value = s[k] ?? ''; });
   else { f.currency.value = currency; f.nextDate.value = iso(today()); }
+  f.unused.checked = !!(s && s.unused);
 
   const hist = s ? db.txs.filter((t) => t.subId === s.id).sort((a, b) => b.date.localeCompare(a.date)) : [];
   $('#subHistoryWrap').hidden = !s;
@@ -513,7 +561,7 @@ subForm.addEventListener('submit', (e) => {
   const data = {
     name: f.name.value.trim(), category: f.category.value.trim(),
     amount: Math.round(parseFloat(f.amount.value) * 100) / 100, currency: f.currency.value,
-    period: f.period.value, nextDate: f.nextDate.value, note: f.note.value.trim(),
+    period: f.period.value, nextDate: f.nextDate.value, note: f.note.value.trim(), unused: f.unused.checked,
   };
   if (subEditing) db.subs = db.subs.map((s) => (s.id === subEditing ? { ...s, ...data } : s));
   else db.subs.push({ id: uid(), ...data });
@@ -533,7 +581,8 @@ $$('dialog.sheet').forEach((d) => {
 /* ================= Bilinçli gün serisi ================= */
 // Planlı ödemeler (abonelik, kira, faturalar) dışında harcama yapılmayan ardışık günler.
 const PLANNED = new Set(['Abonelik', 'Kira', 'Faturalar']);
-function isFreeSpend(t) { return t.type === 'expense' && !t.subId && !PLANNED.has(t.category); }
+// Paylaşım ve kendine yatırım da seriyi bozmaz
+function isFreeSpend(t) { return t.type === 'expense' && !t.subId && !PLANNED.has(t.category) && !SHARE_CATEGORIES.has(t.category) && !INVEST_CATEGORIES.has(t.category); }
 function streakInfo() {
   if (!db.txs.length) return null;
   const first = db.txs.reduce((m, t) => (t.date < m ? t.date : m), db.txs[0].date);
