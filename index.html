@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pura Abundancia</title>
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pura Abundancia">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Pura Abundancia</h1>
+    <button id="themeBtn" class="icon-btn" aria-label="Temayı değiştir">◐</button>
+  </header>
+
+  <main>
+    <section class="card summary" aria-label="Özet">
+      <div class="seg" role="tablist" id="currencySeg">
+        <button data-cur="TRY" class="active">TL</button>
+        <button data-cur="USD">USD</button>
+        <button data-cur="EUR">EUR</button>
+      </div>
+      <div class="totals">
+        <div>
+          <span class="label">Aylık</span>
+          <span class="value" id="monthlyTotal">0</span>
+        </div>
+        <div>
+          <span class="label">Yıllık</span>
+          <span class="value" id="yearlyTotal">0</span>
+        </div>
+      </div>
+      <p class="hint" id="summaryHint"></p>
+    </section>
+
+    <section class="card" aria-label="Kategori grafiği" id="chartCard">
+      <h2>Kategoriler <small>(aylık)</small></h2>
+      <div class="chart-wrap">
+        <svg id="donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
+        <ul id="legend"></ul>
+      </div>
+    </section>
+
+    <section aria-label="Abonelikler">
+      <h2 class="section-title">Yaklaşan ödemeler</h2>
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="empty">Henüz abonelik yok. Sağ alttaki + ile ekleyin.</p>
+    </section>
+
+    <section class="card data-card">
+      <h2>Veri</h2>
+      <div class="row-btns">
+        <button id="exportBtn" class="btn-secondary">Yedeği dışa aktar</button>
+        <label class="btn-secondary">Yedeği içe aktar
+          <input type="file" id="importFile" accept="application/json" hidden>
+        </label>
+      </div>
+      <p class="hint">Veriler yalnızca bu cihazda saklanır.</p>
+    </section>
+  </main>
+
+  <button id="addBtn" class="fab" aria-label="Abonelik ekle">+</button>
+
+  <dialog id="sheet">
+    <form id="form" method="dialog">
+      <div class="sheet-head">
+        <button type="button" id="cancelBtn" class="link-btn">Vazgeç</button>
+        <strong id="sheetTitle">Yeni abonelik</strong>
+        <button type="submit" class="link-btn bold">Kaydet</button>
+      </div>
+      <div class="group">
+        <label>Ad<input name="name" required maxlength="40" placeholder="Örn. Netflix"></label>
+        <label>Kategori<input name="category" list="cats" required maxlength="30" placeholder="Seç veya yaz"></label>
+        <datalist id="cats"></datalist>
+      </div>
+      <div class="group">
+        <label>Tutar<input name="amount" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+        <label>Para birimi
+          <select name="currency">
+            <option value="TRY">TL</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+          </select>
+        </label>
+        <label>Periyot
+          <select name="period">
+            <option value="monthly">Aylık</option>
+            <option value="yearly">Yıllık</option>
+          </select>
+        </label>
+        <label>Sonraki ödeme<input name="nextDate" type="date" required></label>
+      </div>
+      <div class="group">
+        <label>Not<input name="note" maxlength="80" placeholder="İsteğe bağlı"></label>
+      </div>
+      <button type="button" id="deleteBtn" class="danger" hidden>Aboneliği sil</button>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
