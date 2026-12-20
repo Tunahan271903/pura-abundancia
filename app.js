@@ -9,7 +9,9 @@ const RATE_KEY = 'pura-abundancia:rates';
 const RATE_URL = 'https://api.frankfurter.dev/v1/latest?base=EUR&symbols=TRY,USD';
 
 const SUB_CATEGORIES = ['Eğlence', 'Müzik', 'Yazılım', 'Bulut depolama', 'Spor', 'Faturalar', 'Diğer'];
-const EXPENSE_CATEGORIES = ['Market', 'Yemek', 'Ulaşım', 'Kira', 'Faturalar', 'Abonelik', 'Eğlence', 'Sağlık', 'Giyim', 'Eğitim', 'Diğer'];
+const EXPENSE_CATEGORIES = ['Market', 'Yemek', 'Ulaşım', 'Kira', 'Faturalar', 'Abonelik', 'Eğlence', 'Sağlık', 'Giyim', 'Eğitim', 'Bağış', 'Hediye', 'Diğer'];
+// Paylaşım payı: bu kategorilerdeki akışlar "verdiğin bereket" sayılır
+const SHARE_CATEGORIES = new Set(['Bağış', 'Hediye', 'Paylaşım', 'Sadaka', 'Yardım']);
 const INCOME_CATEGORIES = ['Maaş', 'Ek gelir', 'Hediye', 'Diğer'];
 const QUOTES = [
   'Bolluk, şükrettiğim her şeyle çoğalır.',
@@ -172,6 +174,7 @@ function approx(amount, cur) {
   const v = conv(amount, cur);
   return v === null ? null : el('div', 'approx', '≈ ' + fmt(v));
 }
+function sharedIn(list) { return list.filter((t) => t.type === 'expense' && SHARE_CATEGORIES.has(t.category)).reduce((a, t) => a + t.amount, 0); }
 function sum(list, type) { return list.filter((t) => t.type === type).reduce((a, t) => a + t.amount, 0); }
 
 /* ================= Satır bileşenleri ================= */
@@ -260,8 +263,11 @@ function renderHome() {
   $('#homeExpense').textContent = fmt(exp);
   $('#homeBar').style.width = inc > 0 ? Math.min(100, (exp / inc) * 100) + '%' : (exp > 0 ? '100%' : '0');
   $('#homeHint').textContent = inc > 0
-    ? `Gelirinin %${Math.round((exp / inc) * 100)}'ini harcadın.`
-    : (exp > 0 ? 'Bu ay gelir girilmedi.' : 'Bu ay için kayıt yok. + ile gelir veya gider ekle.');
+    ? `Gelen bereketin %${Math.round((exp / inc) * 100)}'i akışa geçti.`
+    : (exp > 0 ? 'Bu ay gelen bereket girilmedi.' : 'Bu ay için kayıt yok. + ile gelen bereketi veya akışı ekle.');
+  const shared = sharedIn(list);
+  $('#shareBox').hidden = shared <= 0;
+  $('#shareText').textContent = `Bu ay verdiğin bereket: ${fmt(shared)}. Paylaştıkça çoğalıyor.`;
   if (hasOtherCurrencies()) $('#homeHint').textContent += ' ' + (rates ? `Tüm tutarlar ${currencyName()} cinsinden.` : rateText());
 
   // Uyarı: gecikmiş veya 3 gün içindeki ödemeler (tüm para birimleri)
@@ -401,13 +407,14 @@ function renderStats() {
   const biggest = expList.sort((a, b) => b.amount - a.amount)[0];
   const subCost = subsMonthly();
   const rows = [
-    ['Gelir', fmt(inc)],
-    ['Gider', fmt(exp)],
-    ['Net', fmt(inc - exp)],
-    ['Tasarruf oranı', inc > 0 ? `%${Math.round(((inc - exp) / inc) * 100)}` : '—'],
-    ['Günlük ortalama harcama', fmt(exp / days)],
-    ['Geçen aya göre gider', prevExp > 0 ? `${exp >= prevExp ? '+' : '−'}%${Math.abs(Math.round(((exp - prevExp) / prevExp) * 100))}` : '—'],
-    ['En büyük harcama', biggest ? `${biggest.note || biggest.category} · ${fmt(biggest.amount)}` : '—'],
+    ['Gelen bereket', fmt(inc)],
+    ['Akış', fmt(exp)],
+    ['Bereketin', fmt(inc - exp)],
+    ['Verdiğin bereket', fmt(sharedIn(all))],
+    ['Biriken bereket oranı', inc > 0 ? `%${Math.round(((inc - exp) / inc) * 100)}` : '—'],
+    ['Günlük ortalama akış', fmt(exp / days)],
+    ['Geçen aya göre akış', prevExp > 0 ? `${exp >= prevExp ? '+' : '−'}%${Math.abs(Math.round(((exp - prevExp) / prevExp) * 100))}` : '—'],
+    ['En büyük akış', biggest ? `${biggest.note || biggest.category} · ${fmt(biggest.amount)}` : '—'],
     ['Aboneliklerin aylık yükü', fmt(subCost)],
   ];
   const kv = $('#statKv'); kv.textContent = '';
@@ -433,7 +440,7 @@ function setTxType(t) {
 function openTx(id = null, date = null) {
   txEditing = id; txForm.reset();
   const t = id ? db.txs.find((x) => x.id === id) : null;
-  $('#txTitle').textContent = t ? 'İşlemi düzenle' : 'Yeni işlem';
+  $('#txTitle').textContent = t ? 'Kaydı düzenle' : 'Yeni kayıt';
   $('#txDelete').hidden = !t;
   setTxType(t ? t.type : 'expense');
   const f = txForm.elements;
@@ -450,9 +457,11 @@ txForm.addEventListener('submit', (e) => {
     type: txType, amount: Math.round(parseFloat(f.amount.value) * 100) / 100, currency: f.currency.value,
     category: f.category.value.trim(), date: f.date.value, note: f.note.value.trim(),
   };
+  const isNew = !txEditing;
   if (txEditing) db.txs = db.txs.map((t) => (t.id === txEditing ? { ...t, ...data } : t));
   else db.txs.push({ id: uid(), ...data });
   save(); txSheet.close(); render();
+  if (isNew && data.type === 'income') celebrate(data);
 });
 $('#txDelete').addEventListener('click', () => {
   const t = db.txs.find((x) => x.id === txEditing);
@@ -555,6 +564,34 @@ function renderStreak() {
   else text = `En uzun serin ${best} gün. Bu ay ${monthDays} günü bilinçli geçirdin.`;
   $('#streakText').textContent = text;
 }
+
+/* ================= Gelir kutlaması ================= */
+const THANKS = [
+  'Bereketin artıyor. Şükürler olsun!',
+  'Bolluk sana akmaya devam ediyor.',
+  'Emeğinin karşılığı geldi. Tebrikler!',
+  'Hak ettiğin bereket kapında.',
+  'Ne güzel! Gelen her kuruş için minnettarız.',
+];
+let celebrateTimer;
+function celebrate(t) {
+  const box = $('#celebrate');
+  $('#celebrateAmount').textContent = '+' + fmt(t.amount, t.currency);
+  $('#celebrateText').textContent = THANKS[Math.floor(Math.random() * THANKS.length)];
+  $$('.coin', box).forEach((c) => box.removeChild(c));
+  for (let i = 0; i < 18; i++) {
+    const c = el('span', 'coin', ['🪙', '✨', '💚', '🌟'][i % 4]);
+    c.style.left = Math.random() * 100 + '%';
+    c.style.animationDelay = Math.random() * 0.6 + 's';
+    c.style.fontSize = 18 + Math.random() * 16 + 'px';
+    box.append(c);
+  }
+  box.hidden = false;
+  if (navigator.vibrate) navigator.vibrate(30);
+  clearTimeout(celebrateTimer);
+  celebrateTimer = setTimeout(() => { box.hidden = true; }, 2800);
+}
+$('#celebrate').addEventListener('click', () => { $('#celebrate').hidden = true; });
 
 /* ================= Günün sözü ================= */
 // Her gün aynı söz gelir; karta dokununca başka bir söz gösterilir.

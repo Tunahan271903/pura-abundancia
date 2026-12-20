@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -46,14 +46,15 @@
         <button class="icon-btn" data-month="1" aria-label="Sonraki ay">›</button>
       </div>
       <div class="card">
-        <span class="label">Bu ay kalan</span>
+        <span class="label">Bu ayki bereketin</span>
         <span class="value big" id="homeNet">0</span>
         <div class="totals">
-          <div><span class="label">Gelir</span><span class="value pos" id="homeIncome">0</span></div>
-          <div><span class="label">Gider</span><span class="value neg" id="homeExpense">0</span></div>
+          <div><span class="label">Gelen bereket</span><span class="value pos" id="homeIncome">0</span></div>
+          <div><span class="label">Akış</span><span class="value neg" id="homeExpense">0</span></div>
         </div>
         <div class="bar"><div id="homeBar"></div></div>
         <p class="hint" id="homeHint"></p>
+        <div class="share" id="shareBox" hidden>💝 <span id="shareText"></span></div>
       </div>
       <h2 class="section-title">Yaklaşan ödemeler</h2>
       <ul id="homeUpcoming" class="list"></ul>
@@ -70,8 +71,8 @@
       </div>
       <div class="seg" id="txFilter">
         <button data-f="all" class="active">Tümü</button>
-        <button data-f="income">Gelir</button>
-        <button data-f="expense">Gider</button>
+        <button data-f="income">Gelen</button>
+        <button data-f="expense">Akış</button>
       </div>
       <div id="txGroups"></div>
     </section>
@@ -86,7 +87,7 @@
       <div class="card cal-card">
         <div class="cal-head"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
         <div class="cal-grid" id="calGrid"></div>
-        <div class="cal-legend"><span><i class="d inc"></i>Gelir</span><span><i class="d exp"></i>Gider</span><span><i class="d sub"></i>Planlı ödeme</span></div>
+        <div class="cal-legend"><span><i class="d inc"></i>Gelen</span><span><i class="d exp"></i>Akış</span><span><i class="d sub"></i>Planlı ödeme</span></div>
       </div>
       <h2 class="section-title" id="calDayTitle"></h2>
       <ul id="calDayList" class="list"></ul>
@@ -116,12 +117,12 @@
       <div class="card">
         <h2>Son 6 ay</h2>
         <div id="barChart" class="bar-chart"></div>
-        <div class="cal-legend"><span><i class="d inc"></i>Gelir</span><span><i class="d exp"></i>Gider</span></div>
+        <div class="cal-legend"><span><i class="d inc"></i>Gelen</span><span><i class="d exp"></i>Akış</span></div>
       </div>
       <div class="card">
         <div class="seg" id="statType">
-          <button data-t="expense" class="active">Giderler</button>
-          <button data-t="income">Gelirler</button>
+          <button data-t="expense" class="active">Akışlar</button>
+          <button data-t="income">Gelenler</button>
         </div>
         <div class="chart-wrap">
           <svg id="donut" viewBox="0 0 42 42" aria-hidden="true"></svg>
@@ -166,8 +167,8 @@
         <button type="submit" class="link-btn bold">Kaydet</button>
       </div>
       <div class="seg type-seg" id="txType">
-        <button type="button" data-type="expense" class="active">Gider</button>
-        <button type="button" data-type="income">Gelir</button>
+        <button type="button" data-type="expense" class="active">Akış</button>
+        <button type="button" data-type="income">Gelen</button>
       </div>
       <div class="group">
         <label>Tutar<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required placeholder="0"></label>
@@ -219,6 +220,14 @@
     </form>
   </dialog>
 
-  <script src="app.js?v=4"></script>
+  <div id="celebrate" class="celebrate" hidden>
+    <div class="celebrate-box">
+      <div class="celebrate-emoji">🎉</div>
+      <strong id="celebrateAmount"></strong>
+      <p id="celebrateText"></p>
+    </div>
+  </div>
+
+  <script src="app.js?v=5"></script>
 </body>
 </html>
