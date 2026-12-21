@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF9A5A"/>
+      <stop offset="0.5" stop-color="#FF5E7E"/>
+      <stop offset="1" stop-color="#6C4CF5"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF6C9"/>
+      <stop offset="0.55" stop-color="#FFD25E"/>
+      <stop offset="1" stop-color="#FFB13B"/>
+    </radialGradient>
+    <filter id="glow" x="-1" y="-1" width="3" height="3">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <filter id="soft" x="-0.2" y="-0.2" width="1.4" height="1.4">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#3a1580" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#shine)"/>
+  <g filter="url(#soft)">
+    <circle cx="512" cy="512" r="292" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="70"/>
+    <!-- 80% yay: tepeden başlayıp saat yönünde -->
+    <path d="M512 220 A292 292 0 1 1 234.3 421.8" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round"/>
+    <path d="M392 520 L478 604 L640 432" fill="none" stroke="#fff" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="234.3" cy="421.8" r="70" fill="#FFD25E" filter="url(#glow)" opacity="0.9"/>
+  <circle cx="234.3" cy="421.8" r="50" fill="url(#sun)"/>
+</svg>

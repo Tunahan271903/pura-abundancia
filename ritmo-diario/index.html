@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ritmo Diario</title>
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ritmo Diario">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
+  <link rel="icon" type="image/png" href="icons/icon-192.png?v=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <span class="eyebrow" id="viewEyebrow"></span>
+      <h1 id="viewTitle">Bugün</h1>
+    </div>
+    <div class="top-actions">
+      <button id="themeBtn" class="icon-btn" aria-label="Temayı değiştir">🌗</button>
+      <button id="settingsBtn" class="icon-btn" aria-label="Ayarlar">⚙︎</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- BUGÜN -->
+    <section class="view" data-view="today">
+      <div class="hero card">
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#FF9A5A"/>
+                <stop offset="0.5" stop-color="#FF5E7E"/>
+                <stop offset="1" stop-color="#7B5CFF"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="50"/>
+            <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="50"/>
+          </svg>
+          <div class="ring-center">
+            <strong id="ringPct">0%</strong>
+            <span id="ringCount">0/0</span>
+          </div>
+        </div>
+        <div class="hero-text">
+          <strong id="heroTitle"></strong>
+          <span id="heroText" class="hint"></span>
+          <div class="streak-pill" id="streakPill">🔥 <span id="streakNum">0</span> gün</div>
+        </div>
+      </div>
+
+      <button id="quoteCard" class="quote" aria-label="Başka bir söz göster">
+        <span class="quote-label">✨ Günün sözü</span>
+        <span id="quoteText"></span>
+      </button>
+
+      <div id="todayRoutines"></div>
+      <div id="todayTasks"></div>
+
+      <div class="empty card" id="todayEmpty" hidden>
+        <div class="empty-icon">🌤️</div>
+        <strong>Ritmini kurmaya hazır mısın?</strong>
+        <p class="hint">Önce sabah ve akşam için birkaç küçük rutin ekle, sonra günün işlerini yaz. Küçük adımlar büyük ritimler yaratır.</p>
+        <div class="row-btns">
+          <button class="btn primary" data-goto="routines">Rutin ekle</button>
+          <button class="btn" data-action="newTask">Görev ekle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GÖREVLER -->
+    <section class="view" data-view="tasks" hidden>
+      <div class="chips" id="taskFilter">
+        <button class="chip active" data-cat="all">Tümü</button>
+        <button class="chip" data-cat="İş">💼 İş</button>
+        <button class="chip" data-cat="Ev">🏠 Ev</button>
+        <button class="chip" data-cat="Kişisel">🌿 Kişisel</button>
+      </div>
+      <div id="taskList"></div>
+      <div class="empty card" id="tasksEmpty" hidden>
+        <div class="empty-icon">📝</div>
+        <strong>Liste tertemiz</strong>
+        <p class="hint">Aklındakini buraya bırak, zihnin hafiflesin. Sağ alttaki + ile ekleyebilirsin.</p>
+      </div>
+    </section>
+
+    <!-- RUTİNLER -->
+    <section class="view" data-view="routines" hidden>
+      <p class="hint pad">Rutinler her gün (ya da seçtiğin günlerde) Bugün ekranına kendiliğinden gelir. Hepsini tamamladığın her gün serini büyütür 🔥</p>
+      <div id="routineList"></div>
+      <div class="empty card" id="routinesEmpty" hidden>
+        <div class="empty-icon">🌅</div>
+        <strong>Henüz rutinin yok</strong>
+        <p class="hint">Kendin ekleyebilir ya da birkaç örnekle başlayıp sonra düzenleyebilirsin.</p>
+        <div class="row-btns">
+          <button class="btn primary" data-action="newRoutine">Rutin ekle</button>
+          <button class="btn" id="sampleBtn">Örneklerle başla</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HAFTA -->
+    <section class="view" data-view="week" hidden>
+      <div class="week-nav">
+        <button class="icon-btn" data-week="-1" aria-label="Önceki hafta">‹</button>
+        <strong id="weekLabel"></strong>
+        <button class="icon-btn" data-week="1" aria-label="Sonraki hafta">›</button>
+      </div>
+      <div class="card">
+        <div class="chart" id="weekChart"></div>
+      </div>
+      <div class="stats">
+        <div class="card stat"><span class="label">Haftalık ortalama</span><strong id="statAvg">0%</strong></div>
+        <div class="card stat"><span class="label">Tamamlanan</span><strong id="statDone">0</strong></div>
+        <div class="card stat"><span class="label">Şu anki seri</span><strong id="statStreak">0</strong></div>
+        <div class="card stat"><span class="label">En uzun seri</span><strong id="statBest">0</strong></div>
+      </div>
+      <div class="card" id="weekNote"></div>
+      <h3 class="section-title">Rutinlerin bu hafta</h3>
+      <div class="card list" id="habitGrid"></div>
+    </section>
+  </main>
+
+  <button id="fab" class="fab" aria-label="Ekle">+</button>
+
+  <nav class="tabbar">
+    <button data-tab="today" class="active"><span>☀️</span>Bugün</button>
+    <button data-tab="tasks"><span>✅</span>Görevler</button>
+    <button data-tab="routines"><span>🔁</span>Rutinler</button>
+    <button data-tab="week"><span>📊</span>Hafta</button>
+  </nav>
+
+  <!-- GÖREV FORMU -->
+  <div class="sheet-backdrop" id="taskSheet" hidden>
+    <form class="sheet" id="taskForm" autocomplete="off">
+      <div class="sheet-head">
+        <button type="button" class="link" data-close>Vazgeç</button>
+        <strong id="taskFormTitle">Yeni görev</strong>
+        <button type="submit" class="link bold">Kaydet</button>
+      </div>
+      <div class="group">
+        <input name="title" placeholder="Ne yapacaksın?" required maxlength="120">
+        <textarea name="note" rows="2" placeholder="Kısa not (isteğe bağlı)" maxlength="400"></textarea>
+      </div>
+      <span class="field-label">Kategori</span>
+      <div class="seg" id="catSeg">
+        <button type="button" data-v="İş">💼 İş</button>
+        <button type="button" data-v="Ev">🏠 Ev</button>
+        <button type="button" data-v="Kişisel">🌿 Kişisel</button>
+      </div>
+      <span class="field-label">Öncelik</span>
+      <div class="seg" id="prioSeg">
+        <button type="button" data-v="1">Düşük</button>
+        <button type="button" data-v="2">Normal</button>
+        <button type="button" data-v="3">Yüksek</button>
+      </div>
+      <span class="field-label">Tarih</span>
+      <div class="seg" id="dateSeg">
+        <button type="button" data-v="today">Bugün</button>
+        <button type="button" data-v="tomorrow">Yarın</button>
+        <button type="button" data-v="pick">Tarih seç</button>
+      </div>
+      <div class="group" id="datePickWrap" hidden>
+        <input type="date" name="date">
+      </div>
+      <button type="button" class="btn danger full" id="taskDelete" hidden>Görevi sil</button>
+    </form>
+  </div>
+
+  <!-- RUTİN FORMU -->
+  <div class="sheet-backdrop" id="routineSheet" hidden>
+    <form class="sheet" id="routineForm" autocomplete="off">
+      <div class="sheet-head">
+        <button type="button" class="link" data-close>Vazgeç</button>
+        <strong id="routineFormTitle">Yeni rutin</strong>
+        <button type="submit" class="link bold">Kaydet</button>
+      </div>
+      <div class="group row">
+        <input name="emoji" class="emoji-input" maxlength="4" placeholder="✨">
+        <input name="title" placeholder="Örn. Bir bardak su iç" required maxlength="80">
+      </div>
+      <div class="emoji-pick" id="emojiPick"></div>
+      <span class="field-label">Ne zaman?</span>
+      <div class="seg" id="slotSeg">
+        <button type="button" data-v="morning">🌅 Sabah</button>
+        <button type="button" data-v="day">☀️ Gün içi</button>
+        <button type="button" data-v="evening">🌙 Akşam</button>
+      </div>
+      <span class="field-label">Hangi günler?</span>
+      <div class="days" id="daySeg">
+        <button type="button" data-d="1">Pzt</button>
+        <button type="button" data-d="2">Sal</button>
+        <button type="button" data-d="3">Çar</button>
+        <button type="button" data-d="4">Per</button>
+        <button type="button" data-d="5">Cum</button>
+        <button type="button" data-d="6">Cmt</button>
+        <button type="button" data-d="0">Paz</button>
+      </div>
+      <div class="quick-days">
+        <button type="button" class="link" data-days="all">Her gün</button>
+        <button type="button" class="link" data-days="week">Hafta içi</button>
+        <button type="button" class="link" data-days="weekend">Hafta sonu</button>
+      </div>
+      <button type="button" class="btn danger full" id="routineDelete" hidden>Rutini sil</button>
+    </form>
+  </div>
+
+  <!-- AYARLAR -->
+  <div class="sheet-backdrop" id="settingsSheet" hidden>
+    <div class="sheet">
+      <div class="sheet-head">
+        <span></span>
+        <strong>Ayarlar</strong>
+        <button type="button" class="link bold" data-close>Bitti</button>
+      </div>
+      <div class="about">
+        <img src="icons/icon-192.png" alt="" width="64" height="64">
+        <div><strong>Ritmo Diario</strong><span class="hint">Verilerin yalnızca bu telefonda saklanır.</span></div>
+      </div>
+      <span class="field-label">Tema</span>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-v="auto">Otomatik</button>
+        <button type="button" data-v="light">Açık</button>
+        <button type="button" data-v="dark">Koyu</button>
+      </div>
+      <span class="field-label">Yedek</span>
+      <div class="card list flat">
+        <button class="row-btn" id="exportBtn">⬇️ Yedeği indir (.json)</button>
+        <label class="row-btn">⬆️ Yedekten geri yükle<input type="file" id="importInput" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="hint pad">Safari verilerini silersen ya da telefonu sıfırlarsan kayıtlar da gider. Ara sıra yedek indirip Dosyalar'a kaydetmeni öneririm.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <div class="celebrate" id="celebrate" hidden>
+    <canvas id="confetti"></canvas>
+    <div class="celebrate-card">
+      <div class="celebrate-emoji">🎉</div>
+      <strong id="celebrateTitle">Günü tamamladın!</strong>
+      <p id="celebrateText"></p>
+      <button class="btn primary" id="celebrateClose">Harika</button>
+    </div>
+  </div>
+  <label class="haptic" aria-hidden="true"><input type="checkbox" switch id="hapticInput"></label>
+
+  <script src="app.js?v=1"></script>
+</body>
+</html>
