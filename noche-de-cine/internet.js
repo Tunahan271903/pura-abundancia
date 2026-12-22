@@ -48,7 +48,7 @@ async function internetteAra(ad) {
     const dizi = iddia(k, 'P31').some((v) => WD_DIZI.includes(v.id));
     const yillar = [...iddia(k, 'P577'), ...iddia(k, 'P580')].map((v) => Number(v.time.slice(1, 5))).filter(Boolean);
     const dilKod = iddia(k, 'P364')[0]?.id;
-    const dil = (ek[dilKod]?.labels?.tr?.value || '').replace(/^.*ingilizcesi$/i, 'ingilizce');
+    const dil = (ek[dilKod]?.labels?.tr?.value || '').replace(/^.*ngilizcesi$/, 'İngilizce');
     const turler = iddia(k, 'P136').map((v) => ek[v.id]?.labels?.en?.value || '');
     return {
       tip: dizi ? 'dizi' : 'film', ad: tr || en || '', diger: tr && en && tr !== en ? en : '',
