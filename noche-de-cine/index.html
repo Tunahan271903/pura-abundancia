@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
   <link rel="icon" type="image/png" href="icons/icon-192.png?v=1">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <header>
@@ -27,7 +27,7 @@
       <button data-v="izledim">İzlendi <span id="nIzledim"></span></button>
       <button data-v="hepsi">Hepsi <span id="nHepsi"></span></button>
     </div>
-    <div class="filtreSatir"><button id="filtreAc" aria-expanded="false" aria-controls="filtrePanel">Filtrele</button><button id="filtreTemizle" class="yazi" hidden>Temizle</button></div>
+    <div class="filtreSatir"><label class="sirala">Sırala <select id="sirala"><option value="ad">Ada göre</option><option value="kisa">En kısa</option><option value="uzun">En uzun</option><option value="puan">En yüksek puan</option><option value="yeni">En yeni</option><option value="eski">En eski</option><option value="son">Son eklediğim</option></select></label><button id="filtreAc" aria-expanded="false" aria-controls="filtrePanel">Filtrele</button><button id="filtreTemizle" class="yazi" hidden>Temizle</button></div>
     <div id="filtrePanel" hidden><h2>Tür</h2><div id="turler" class="cipler"></div><h2>Dil</h2><div id="diller" class="cipler"></div></div>
     <button id="netlestir" hidden><b><span id="netlestirSayi"></span> ad birden fazla yapıma uyuyor</b><span>Hangisini kastettiğini seç, listene eklensin.</span></button>
     <ul id="liste"></ul>
@@ -48,11 +48,13 @@
       <div class="ust"><button type="button" class="yazi" data-kapat>Vazgeç</button><h2 id="formBaslik"></h2><button class="yazi kalin">Kaydet</button></div>
       <div class="secim"><label><input type="radio" name="tip" value="film"><span>Film</span></label><label><input type="radio" name="tip" value="dizi"><span>Dizi</span></label></div>
       <label>Ad<input name="ad" autocomplete="off" required></label>
+      <button type="button" id="internet" class="genis" hidden>Bilgileri internetten doldur</button>
       <div id="sonuclar" aria-live="polite"></div>
       <label>Diğer adı<input name="diger" autocomplete="off"></label>
       <div class="iki"><label>Yıl<input name="yil" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>Tür<input name="tur" autocomplete="off"></label></div>
       <div class="iki"><label>Dil<input name="dil" autocomplete="off"></label><label>IMDb puanı<input name="imdb" inputmode="decimal" autocomplete="off"></label></div>
-      <div class="iki"><label>Süre, dakika<input name="sure" inputmode="numeric" autocomplete="off"></label><label>Seri adı<input name="seri" list="seriler" autocomplete="off"></label></div>
+      <div class="iki filmde"><label>Süre, dakika<input name="sure" inputmode="numeric" autocomplete="off"></label><label>Seri adı<input name="seri" list="seriler" autocomplete="off"></label></div>
+      <div class="iki dizide"><label>Sezon sayısı<input name="tSezon" inputmode="numeric" autocomplete="off"></label><label>Bölüm sayısı<input name="tBolum" inputmode="numeric" autocomplete="off"></label></div>
       <datalist id="seriler"></datalist>
       <label class="onay"><span>İzledim</span><input type="checkbox" name="izlendi"></label>
       <button type="button" id="sil" class="genis tehlike">Listeden sil</button>
@@ -75,6 +77,9 @@
     <div class="ust"><span></span><h2 id="ayarBaslik">Ayarlar</h2><button class="yazi kalin" data-kapat>Kapat</button></div>
     <h3>Görünüm</h3>
     <div id="tema" class="seg" role="group" aria-label="Görünüm"><button data-v="auto">Otomatik</button><button data-v="light">Açık</button><button data-v="dark">Koyu</button></div>
+    <h3>IMDb puanı</h3>
+    <p class="not">Yeni eklediklerinin puanı da gelsin istersen <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a> adresinden ücretsiz anahtar al, buraya yapıştır. Anahtar yalnızca bu telefonda durur.</p>
+    <div class="anahtar"><input id="omdb" aria-label="OMDb anahtarı" placeholder="Anahtar" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="omdbKaydet">Kaydet</button></div>
     <h3>Yedek</h3>
     <p class="not">Listen yalnızca bu telefonda durur. Ara sıra yedek dosyası al.</p>
     <button id="yedekAl" class="genis">Yedek al</button>
@@ -82,9 +87,9 @@
   </dialog>
 
   <div id="toast" role="status" hidden></div>
-  <script src="katalog.js?v=1"></script>
-  <script src="bilgiler.js?v=1"></script>
-  <script src="internet.js?v=1"></script>
-  <script src="app.js?v=1"></script>
+  <script src="katalog.js?v=2"></script>
+  <script src="bilgiler.js?v=2"></script>
+  <script src="internet.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

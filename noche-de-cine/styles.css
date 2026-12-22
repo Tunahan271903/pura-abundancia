@@ -49,6 +49,14 @@ main { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
 .yer { min-height: 36px; margin-top: 6px; padding: 0 12px; border-radius: 10px; background: var(--alan); color: var(--soluk); font-size: 14px; font-weight: 600; text-align: left; }
 .yer.dolu { color: var(--yazi); }
 .filtreSatir { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+form:has([value="dizi"]:checked) .filmde, form:has([value="film"]:checked) .dizide { display: none; }
+.sirala { order: 3; margin-left: auto; font-size: 15px; color: var(--soluk); white-space: nowrap; }
+.sirala select { font: inherit; font-size: 16px; font-weight: 600; color: var(--yazi); background: var(--kart); border: 0; border-radius: 10px; min-height: 40px; padding: 0 8px; max-width: 160px; }
+.filtreSatir { flex-wrap: wrap; }
+.anahtar { display: flex; gap: 8px; margin-top: 10px; }
+.anahtar input { flex: 1; min-width: 0; height: 46px; border: 0; border-radius: 12px; background: var(--kart); padding: 0 14px; font-size: 17px; }
+.anahtar button { padding: 0 18px; border-radius: 12px; background: var(--sari); color: var(--murekkep); font-weight: 700; }
+.not a { color: var(--yazi); font-weight: 600; }
 #filtreAc { min-height: 44px; font-weight: 600; font-size: 15px; text-align: left; }
 #filtreAc::after { content: ""; display: inline-block; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 0 3px 8px; }
 #filtreAc[aria-expanded="true"]::after { transform: rotate(-135deg); margin-bottom: -1px; }
