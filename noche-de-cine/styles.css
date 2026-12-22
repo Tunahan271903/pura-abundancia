@@ -45,7 +45,7 @@ main { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
 .isaret:active svg { transform: scale(.86); }
 .isaret.on svg { background: var(--sari); border-color: var(--sari); color: var(--murekkep); }
 .bilgi { display: block; width: 100%; text-align: left; }
-.imdb { font-weight: 700; color: var(--yazi); white-space: nowrap; margin-left: 4px; }
+.imdb { font-weight: 700; color: var(--yazi); white-space: nowrap; }
 .yer { min-height: 36px; margin-top: 6px; padding: 0 12px; border-radius: 10px; background: var(--alan); color: var(--soluk); font-size: 14px; font-weight: 600; text-align: left; }
 .yer.dolu { color: var(--yazi); }
 .filtreSatir { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
