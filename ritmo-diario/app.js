@@ -147,6 +147,7 @@ function toast(msg, undoFn) {
 let view = 'today';
 let taskCat = 'all';
 let taskMode = 'plan';
+const expanded = new Set();
 let weekOffset = 0;
 let quoteShift = 0;
 
@@ -193,12 +194,20 @@ function taskRow(t, opts = {}) {
   if (t.prio === 3) meta.push('<span class="tag prio">Öncelikli</span>');
   if (t.carried && !t.done && t.date === today()) meta.push('<span class="tag carry">Dünden kaldı</span>');
   if (opts.showDate && t.date) meta.push(`<span>${esc(niceDate(t.date))}</span>`);
+  if (opts.wonDate && t.doneAt) { const d = new Date(t.doneAt); meta.push(`<span class="tag won">🏆 ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}</span>`); }
+  const steps = t.steps || [];
+  const sd = steps.filter((x) => x.done).length;
+  const open = expanded.has(t.id);
+  if (steps.length) meta.push(`<button class="tag steps ${sd === steps.length ? 'all' : ''}" data-expand="${t.id}">☰ ${sd}/${steps.length} adım ${open ? '▴' : '▾'}</button>`);
   if (t.note) meta.push(`<span>📝 ${esc(t.note.length > 40 ? t.note.slice(0, 40) + '…' : t.note)}</span>`);
+  const stepsHtml = !steps.length ? '' : open
+    ? `<div class="steps">${steps.map((x) => `<button class="step ${x.done ? 'on' : ''}" data-step="${t.id}|${x.id}"><span class="mini">${CHECK_SVG}</span><span class="st">${esc(x.title)}</span></button>`).join('')}</div>`
+    : (t.done ? '' : `<div class="step-bar"><i style="width:${Math.round((sd / steps.length) * 100)}%"></i></div>`);
   return `<div class="item-wrap" data-task="${t.id}">
     <div class="swipe-bg"><span class="left ${t.date ? '' : 'today-bg'}">${t.done ? '' : (t.date ? 'Yarına ⏭' : 'Bugüne al ☀️')}</span><span class="right">Sil 🗑</span></div>
     <div class="item ${t.done ? 'done' : ''}">
       <button class="check ${t.done ? 'on' : ''} ${t.prio === 3 && !t.done ? 'p3' : ''}" data-toggle-task="${t.id}" aria-label="Tamamla">${CHECK_SVG}</button>
-      <div class="body" data-edit-task="${t.id}"><span class="title">${esc(t.title)}</span><div class="meta">${meta.join('')}</div></div>
+      <div class="body" data-edit-task="${t.id}"><span class="title">${esc(t.title)}</span><div class="meta">${meta.join('')}</div>${stepsHtml}</div>
     </div></div>`;
 }
 
@@ -286,7 +295,17 @@ function renderTasks() {
     html += `<h3 class="section-title">${name}<small>${arr.length}</small></h3><div class="card list">${arr.map((x) => taskRow(x, { showDate: i === 2 })).join('')}</div>`;
   });
   const doneT = list.filter((x) => x.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  if (doneT.length) {
+  if (anytime && doneT.length) {
+    const now = new Date();
+    const thisMonth = doneT.filter((x) => { const d = new Date(x.doneAt || 0); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
+    html += `<h3 class="section-title">🏆 Başardıklarım<small>${doneT.length}</small></h3>
+      <div class="card achv"><span class="big-emoji">🏆</span><div><strong>${thisMonth ? `Bu ay ${thisMonth} iş başardın` : `Toplam ${doneT.length} iş başardın`}</strong><span class="hint">Her biri, müsait olduğun bir anı değerlendirdiğin için burada 🌟</span></div></div>`;
+    const byMonth = new Map();
+    doneT.forEach((x) => { const d = new Date(x.doneAt || 0); const k = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`; if (!byMonth.has(k)) byMonth.set(k, []); byMonth.get(k).push(x); });
+    byMonth.forEach((arr, k) => {
+      html += `<div class="month-head">${k} · ${arr.length} iş</div><div class="card list">${arr.map((x) => taskRow(x, { wonDate: true })).join('')}</div>`;
+    });
+  } else if (doneT.length) {
     html += `<h3 class="section-title">Tamamlananlar 🎉<button class="link" id="clearDone" style="font-size:13px;text-transform:none">Temizle</button></h3>
       <div class="card list">${doneT.slice(0, 30).map((x) => taskRow(x, { showDate: true })).join('')}</div>`;
   }
@@ -432,6 +451,24 @@ function toggleTask(id, btn) {
   animateCheck(btn, k.done, () => { render(); if (k.done) checkCelebrations(before); });
 }
 
+function toggleStep(ref, btn) {
+  const [tid, sid] = ref.split('|');
+  const k = state.tasks.find((x) => x.id === tid);
+  const st = k?.steps?.find((x) => x.id === sid);
+  if (!st) return;
+  st.done = !st.done;
+  btn.classList.toggle('on', st.done);
+  if (st.done) haptic();
+  const all = k.steps.every((x) => x.done);
+  if (all && !k.done) {
+    const check = btn.closest('.item')?.querySelector('.check');
+    setTimeout(() => { toast('Tüm adımlar tamam, görev bitti 🎉'); toggleTask(k.id, check); }, 250);
+    return;
+  }
+  if (!st.done && k.done) { k.done = false; k.doneAt = null; }
+  setTimeout(render, 200);
+}
+
 function animateCheck(btn, on, then) {
   if (!btn) return then();
   const check = btn.classList.contains('check') ? btn : btn.closest('.item')?.querySelector('.check');
@@ -546,9 +583,33 @@ function openTaskForm(id) {
   $('#datePickWrap').hidden = mode !== 'pick';
   f.date.value = date;
   $('#taskDelete').hidden = !k;
+  $('#stepsEdit').innerHTML = '';
+  (k?.steps || []).forEach((x) => addStepRow(x.title, x.id, x.done));
+  $('#stepNew').value = '';
   openSheet('#taskSheet');
   if (!k) setTimeout(() => f.title.focus(), 250);
 }
+function addStepRow(title, id = uid(), done = false) {
+  const row = document.createElement('div');
+  row.className = 'step-edit';
+  row.dataset.sid = id;
+  row.dataset.done = done ? '1' : '';
+  row.innerHTML = `<input maxlength="100"><button type="button" class="step-del" aria-label="Adımı sil">✕</button>`;
+  row.querySelector('input').value = title;
+  row.querySelector('.step-del').onclick = () => row.remove();
+  $('#stepsEdit').appendChild(row);
+}
+function addStepFromInput() {
+  const v = $('#stepNew').value.trim();
+  if (!v) return;
+  addStepRow(v);
+  $('#stepNew').value = '';
+  $('#stepNew').focus();
+}
+$('#stepAdd').addEventListener('click', addStepFromInput);
+$('#stepNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addStepFromInput(); } });
+$('#stepsEdit').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+
 $('#taskForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
@@ -558,7 +619,9 @@ $('#taskForm').addEventListener('submit', (e) => {
   const t = today();
   let date = mode === 'anytime' ? null : mode === 'tomorrow' ? addDays(t, 1) : mode === 'pick' ? (f.date.value || t) : t;
   if (date && date < t) date = t;
-  const data = { title, note: f.note.value.trim(), cat: segGet('#catSeg') || 'Kişisel', prio: Number(segGet('#prioSeg') || 2), date };
+  addStepFromInput();
+  const steps = $$('#stepsEdit .step-edit').map((r) => ({ id: r.dataset.sid, title: r.querySelector('input').value.trim(), done: r.dataset.done === '1' })).filter((x) => x.title);
+  const data = { title, note: f.note.value.trim(), cat: segGet('#catSeg') || 'Kişisel', prio: Number(segGet('#prioSeg') || 2), date, steps };
   if (editingTask) {
     if (editingTask.date !== date) editingTask.carried = false;
     Object.assign(editingTask, data);
@@ -690,6 +753,10 @@ $('#importInput').addEventListener('change', async (e) => {
 
 // ---------- Olaylar ----------
 document.addEventListener('click', (e) => {
+  const stp = e.target.closest('[data-step]');
+  if (stp) { if (!stp.closest('.item-wrap')?.dataset.swiped) toggleStep(stp.dataset.step, stp); return; }
+  const ex = e.target.closest('[data-expand]');
+  if (ex) { const id = ex.dataset.expand; expanded.has(id) ? expanded.delete(id) : expanded.add(id); render(); return; }
   const ga = e.target.closest('[data-goto-anytime]');
   if (ga) { taskMode = 'anytime'; setView('tasks'); return; }
   const el = e.target.closest('[data-toggle-routine],[data-toggle-task],[data-edit-task],[data-edit-routine],[data-goto],[data-action],[data-close],[data-tab],[data-week]');
