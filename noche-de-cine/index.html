@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Noche de Cine</title>
+  <meta name="theme-color" id="temaRengi" content="#eceff4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Noche de Cine">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
+  <link rel="icon" type="image/png" href="icons/icon-192.png?v=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+  <header>
+    <h1 id="baslik">Noche de Cine</h1>
+    <button id="ayarlar" class="yazi">Ayarlar</button>
+  </header>
+  <main>
+    <div id="listeGorunum">
+    <input id="arama" type="search" placeholder="Listende ara" aria-label="Listede ara" autocomplete="off">
+    <div id="durum" class="seg" role="group" aria-label="Hangileri görünsün">
+      <button data-v="liste">İzlenecek <span id="nListe"></span></button>
+      <button data-v="izledim">İzlendi <span id="nIzledim"></span></button>
+      <button data-v="hepsi">Hepsi <span id="nHepsi"></span></button>
+    </div>
+    <div class="filtreSatir"><button id="filtreAc" aria-expanded="false" aria-controls="filtrePanel">Filtrele</button><button id="filtreTemizle" class="yazi" hidden>Temizle</button></div>
+    <div id="filtrePanel" hidden><h2>Tür</h2><div id="turler" class="cipler"></div><h2>Dil</h2><div id="diller" class="cipler"></div></div>
+    <button id="netlestir" hidden><b><span id="netlestirSayi"></span> ad birden fazla yapıma uyuyor</b><span>Hangisini kastettiğini seç, listene eklensin.</span></button>
+    <ul id="liste"></ul>
+    <p id="bos" hidden></p>
+    </div>
+    <div id="istatistik" hidden></div>
+  </main>
+  <button id="ekle">Ekle</button>
+  <nav class="tabbar" aria-label="Bölümler">
+    <button data-sekme="tumu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM4 11h16v3H4zM4 16h16v3H4z"/></svg>Tümü</button>
+    <button data-sekme="film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5zM14.5 5v3M14.5 10.5v3M14.5 16v3"/></svg>Filmler</button>
+    <button data-sekme="dizi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM8 3l4 5 4-5"/></svg>Diziler</button>
+    <button data-sekme="istatistik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4v7H4zM10 8h4v12h-4zM16 4h4v16h-4z"/></svg>İstatistik</button>
+  </nav>
+
+  <dialog id="formPencere" aria-labelledby="formBaslik">
+    <form id="form" novalidate>
+      <div class="ust"><button type="button" class="yazi" data-kapat>Vazgeç</button><h2 id="formBaslik"></h2><button class="yazi kalin">Kaydet</button></div>
+      <div class="secim"><label><input type="radio" name="tip" value="film"><span>Film</span></label><label><input type="radio" name="tip" value="dizi"><span>Dizi</span></label></div>
+      <label>Ad<input name="ad" autocomplete="off" required></label>
+      <div id="sonuclar" aria-live="polite"></div>
+      <label>Diğer adı<input name="diger" autocomplete="off"></label>
+      <div class="iki"><label>Yıl<input name="yil" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>Tür<input name="tur" autocomplete="off"></label></div>
+      <div class="iki"><label>Dil<input name="dil" autocomplete="off"></label><label>IMDb puanı<input name="imdb" inputmode="decimal" autocomplete="off"></label></div>
+      <div class="iki"><label>Süre, dakika<input name="sure" inputmode="numeric" autocomplete="off"></label><label>Seri adı<input name="seri" list="seriler" autocomplete="off"></label></div>
+      <datalist id="seriler"></datalist>
+      <label class="onay"><span>İzledim</span><input type="checkbox" name="izlendi"></label>
+      <button type="button" id="sil" class="genis tehlike">Listeden sil</button>
+    </form>
+  </dialog>
+
+  <dialog id="yerPencere" aria-labelledby="yerBaslik">
+    <div class="ust"><span></span><h2 id="yerBaslik"></h2><button class="yazi kalin" data-kapat>Tamam</button></div>
+    <div class="sayac"><span>Sezon</span><button data-alan="sezon" data-adim="-1" aria-label="Sezonu azalt">&minus;</button><output id="ySezon"></output><button data-alan="sezon" data-adim="1" aria-label="Sezonu artır">+</button></div>
+    <div class="sayac"><span>Bölüm</span><button data-alan="bolum" data-adim="-1" aria-label="Bölümü azalt">&minus;</button><output id="yBolum"></output><button data-alan="bolum" data-adim="1" aria-label="Bölümü artır">+</button></div>
+    <button id="yerSil" class="genis">Kaldığım yeri sil</button>
+  </dialog>
+
+  <dialog id="netPencere" aria-labelledby="netBaslik">
+    <div class="ust"><span></span><h2 id="netBaslik">Hangisi?</h2><button class="yazi kalin" data-kapat>Kapat</button></div>
+    <div id="netListe"></div>
+  </dialog>
+
+  <dialog id="ayarPencere" aria-labelledby="ayarBaslik">
+    <div class="ust"><span></span><h2 id="ayarBaslik">Ayarlar</h2><button class="yazi kalin" data-kapat>Kapat</button></div>
+    <h3>Görünüm</h3>
+    <div id="tema" class="seg" role="group" aria-label="Görünüm"><button data-v="auto">Otomatik</button><button data-v="light">Açık</button><button data-v="dark">Koyu</button></div>
+    <h3>Yedek</h3>
+    <p class="not">Listen yalnızca bu telefonda durur. Ara sıra yedek dosyası al.</p>
+    <button id="yedekAl" class="genis">Yedek al</button>
+    <label class="genis">Yedekten yükle<input id="yedekSec" type="file" accept="application/json,.json"></label>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+  <script src="katalog.js?v=1"></script>
+  <script src="bilgiler.js?v=1"></script>
+  <script src="internet.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
