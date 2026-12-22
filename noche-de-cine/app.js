@@ -8,14 +8,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const sade = (s) => String(s ?? '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
 const yeniId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
+// İnternetten gelen ek bilgiler. sezon ve bolum kalınan yer, tSezon ve tBolum dizinin toplamıdır.
+const EK = { imdbId: '', maze: '', tSezon: '', tBolum: '', bSure: '', denendi: '', guncel: '' };
 function kayit(tip, [ad, diger, yil, tur, dil, izlendi, seri]) {
   // Kimlik sabit: IMDb puanı ve süre (bilgiler.js) bu kimlikle eşleşir.
-  return { id: `${tip}:${ad}:${yil}`, tip, ad, diger: diger || '', yil: yil || '', tur: tur || '', dil: dil || '', izlendi: !!izlendi, izlenme: '', seri: seri || '', imdb: '', sure: '', sirada: false, sezon: 0, bolum: 0 };
+  return { id: `${tip}:${ad}:${yil}`, tip, ad, diger: diger || '', yil: yil || '', tur: tur || '', dil: dil || '', izlendi: !!izlendi, izlenme: '', seri: seri || '', imdb: '', sure: '', sirada: false, sezon: 0, bolum: 0, ...EK };
 }
 const sayi = (x) => Math.max(0, Math.floor(Number(x)) || 0);
 const puanCevir = (x) => { const n = parseFloat(String(x ?? '').replace(',', '.')); return n >= 1 && n <= 10 ? Math.round(n * 10) / 10 : ''; };
 const puan = (i) => i.imdb || BILGILER[i.id]?.[0] || '';
 const sure = (i) => (i.tip === 'film' && (i.sure || BILGILER[i.id]?.[1])) || '';
+const toplam = (i) => ({ sezon: i.tSezon || BILGILER[i.id]?.[2] || '', bolum: i.tBolum || BILGILER[i.id]?.[3] || '' });
+// Toplam dakika: filmde süre, dizide bölüm sayısı çarpı ortalama bölüm süresi.
+const uzunluk = (i) => (i.tip === 'film' ? sure(i) : toplam(i).bolum * (i.bSure || BILGILER[i.id]?.[1] || 0)) || '';
 const puanYaz = (n) => (n ? Number(n).toLocaleString('tr', { minimumFractionDigits: 1 }) : '');
 const bugun = () => new Date().toLocaleDateString('sv');
 // Notla gelen izlenmişlerin tarihi bilinmez (izlenme boş). Tarih yalnızca burada işaretlenince yazılır.
@@ -37,7 +42,9 @@ function temizle(d) {
   const items = d.items.filter((i) => i && typeof i.ad === 'string' && i.ad.trim()).map((i) => ({
     id: String(i.id || yeniId()), tip: i.tip === 'dizi' ? 'dizi' : 'film', ad: i.ad, diger: String(i.diger || ''),
     yil: Number(i.yil) || '', tur: String(i.tur || ''), dil: String(i.dil || ''), izlendi: !!i.izlendi, seri: String(i.seri || ''),
-    izlenme: /^\d{4}-\d\d-\d\d$/.test(i.izlenme) ? i.izlenme : '', imdb: puanCevir(i.imdb), sure: sayi(i.sure) || '', sirada: !!i.sirada && !i.izlendi, sezon: sayi(i.sezon), bolum: sayi(i.bolum),
+    izlenme: /^\d{4}-\d\d-\d\d$/.test(i.izlenme) ? i.izlenme : '', imdb: puanCevir(i.imdb), sure: sayi(i.sure) || '', sirada: !!i.sirada && !i.izlendi,
+    imdbId: /^tt\d+$/.test(i.imdbId) ? i.imdbId : '', maze: sayi(i.maze) || '', tSezon: sayi(i.tSezon) || '', tBolum: sayi(i.tBolum) || '', bSure: sayi(i.bSure) || '',
+    denendi: String(i.denendi || ''), guncel: String(i.guncel || ''), sezon: sayi(i.sezon), bolum: sayi(i.bolum),
   }));
   return { items, netlesen: Array.isArray(d.netlesen) ? d.netlesen.map(String) : [] };
 }
@@ -57,6 +64,8 @@ const durumlar = { tumu: 'hepsi', film: 'liste', dizi: 'liste' }; // her sekme k
 let arama = '';
 let turSecim = '';
 let dilSecim = '';
+const SIRA_KEY = 'noche-de-cine:sira';
+let siralama = localStorage.getItem(SIRA_KEY) || 'ad';
 
 function kaydet() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast('Telefonda yer kalmadı, değişiklik kaydedilemedi'); }
@@ -72,15 +81,18 @@ function isaret(on, ad, attr) {
 }
 function satir(i) {
   const meta = [sekme === 'tumu' ? (i.tip === 'film' ? 'Film' : 'Dizi') : '', i.yil, sure(i) ? `${sure(i)} dk` : '', i.tur, i.dil !== 'İngilizce' ? i.dil : ''].filter(Boolean).map(esc).join(', ');
-  const p = puan(i);
+  const p = puan(i), t = toplam(i), u = uzunluk(i);
+  const boy = i.tip === 'dizi' && [t.sezon && `${t.sezon} sezon`, t.bolum && `${t.bolum} bölüm`, u && siralama.match(/kisa|uzun/) && `toplam ${Math.round(u / 60)} saat`].filter(Boolean).join(', ');
   const yer = i.sezon || i.bolum ? `${i.sezon || 1}. sezon, ${i.bolum}. bölümde kaldım` : 'Kaldığım yeri yaz';
   return `<li class="bilet">
     <div class="govde">
       <button class="bilgi" data-duzenle="${esc(i.id)}">
         <span class="ad">${esc(i.ad)}</span>
-        ${i.diger ? `<span class="diger">${esc(i.diger)}</span>` : ''}
+        ${i.diger && sade(i.diger) !== sade(i.ad) ? `<span class="diger">${esc(i.diger)}</span>` : ''}
+        ${boy ? `<span class="meta">${boy}</span>` : ''}
         ${meta || p ? `<span class="meta">${meta}${p ? ` <b class="imdb">IMDb ${puanYaz(p)}</b>` : ''}</span>` : ''}
       </button>
+      ${boyuEksik(i) && i.denendi ? `<button class="yer dolu" data-doldur="${esc(i.id)}">Bilgisi eksik, internetten seç</button>` : ''}
       ${i.tip === 'dizi' && !i.izlendi ? `<button class="yer${i.sezon || i.bolum ? ' dolu' : ''}" data-yer="${esc(i.id)}">${yer}</button>` : ''}
     </div>
     ${i.izlendi ? '' : `<button class="yildiz${i.sirada ? ' on' : ''}" data-yildiz="${esc(i.id)}" aria-pressed="${i.sirada}" aria-label="${esc(i.ad)}: sıradakilere ${i.sirada ? 'ekli, çıkar' : 'ekle'}">${YILDIZ}</button>`}
@@ -89,6 +101,15 @@ function satir(i) {
 
 const sekmedekiler = () => state.items.filter((i) => sekme === 'tumu' || i.tip === sekme);
 const sirala = (a, b) => (a.seri || a.ad).localeCompare(b.seri || b.ad, 'tr', { numeric: true }) || a.yil - b.yil || a.ad.localeCompare(b.ad, 'tr', { numeric: true });
+
+const DEGER = { kisa: uzunluk, uzun: uzunluk, puan, yeni: (i) => i.yil, eski: (i) => i.yil, son: (i) => state.items.indexOf(i) + 1 };
+function siralaSecimle(a, b) {
+  const d = DEGER[siralama];
+  if (!d) return sirala(a, b);
+  const x = d(a), y = d(b);
+  if (!x || !y) return !x && !y ? sirala(a, b) : x ? -1 : 1; // bilgisi olmayanlar sonda
+  return (siralama === 'kisa' || siralama === 'eski' ? x - y : y - x) || sirala(a, b);
+}
 
 function cipler(kutu, alan, secili) {
   const say = new Map();
@@ -121,7 +142,7 @@ function ciz() {
   $('#filtreTemizle').hidden = !secilen.length;
   if (!$('#filtrePanel').hidden) { cipler('#turler', 'tur', turSecim); cipler('#diller', 'dil', dilSecim); }
 
-  const gorunen = havuz.filter((i) => durum === 'hepsi' || (durum === 'izledim') === i.izlendi).sort(sirala);
+  const gorunen = havuz.filter((i) => durum === 'hepsi' || (durum === 'izledim') === i.izlendi).sort(siralaSecimle);
   const sirada = gorunen.filter((i) => i.sirada);
   const kalanlar = gorunen.filter((i) => !i.sirada);
   $('#liste').innerHTML = (sirada.length ? `<li class="bolumBasi">Sıradakiler</li>${sirada.map(satir).join('')}${kalanlar.length ? '<li class="bolumBasi">Diğerleri</li>' : ''}` : '') + kalanlar.map(satir).join('');
@@ -151,11 +172,14 @@ $('#liste').addEventListener('click', (e) => {
     i.sirada = !i.sirada; kaydet(); ciz();
     toast(i.sirada ? `${i.ad} sıradakilere eklendi` : `${i.ad} sıradakilerden çıktı`);
   } else if (b.dataset.yer) yerAc(bul(b.dataset.yer));
+  else if (b.dataset.doldur) { form(bul(b.dataset.doldur)); araZamanla(0); }
   else if (b.dataset.duzenle) form(bul(b.dataset.duzenle));
 });
 $('#durum').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { durumlar[sekme] = b.dataset.v; ciz(); } });
 $('.tabbar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { sekme = b.dataset.sekme; ciz(); scrollTo(0, 0); } });
 $('#arama').addEventListener('input', (e) => { arama = e.target.value; ciz(); });
+$('#sirala').value = DEGER[siralama] ? siralama : 'ad';
+$('#sirala').addEventListener('change', (e) => { siralama = e.target.value; localStorage.setItem(SIRA_KEY, siralama); ciz(); });
 $('#filtreAc').addEventListener('click', () => {
   const p = $('#filtrePanel'); p.hidden = !p.hidden;
   $('#filtreAc').setAttribute('aria-expanded', !p.hidden); ciz();
@@ -199,6 +223,10 @@ function form(i, taslak = {}) {
   for (const k of ['ad', 'diger', 'yil', 'tur', 'dil', 'seri']) f.elements[k].value = v[k] ?? '';
   f.elements.imdb.value = i ? puanYaz(puan(i)) : '';
   f.elements.sure.value = i ? sure(i) : '';
+  f.elements.tSezon.value = i ? toplam(i).sezon : '';
+  f.elements.tBolum.value = i ? toplam(i).bolum : '';
+  secilen = null;
+  $('#internet').hidden = !i;
   f.elements.tip.value = v.tip;
   $('#sonuclar').innerHTML = ''; aramaNo++; clearTimeout(aramaZaman);
   if (!i && v.ad) araZamanla(0);
@@ -208,12 +236,12 @@ function form(i, taslak = {}) {
   $('#formPencere').showModal();
 }
 // Ad yazıldıkça internette arar; seçilen sonuç formu doldurur.
-let aramaZaman, aramaNo = 0, sonuclar = [];
+let aramaZaman, aramaNo = 0, sonuclar = [], secilen = null;
 function araZamanla(bekle = 600) {
   clearTimeout(aramaZaman);
   const no = ++aramaNo;
   const ad = $('#form').elements.ad.value.trim();
-  if (duzenlenen || ad.length < 2) { $('#sonuclar').innerHTML = ''; return; }
+  if (ad.length < 2) { $('#sonuclar').innerHTML = ''; return; }
   aramaZaman = setTimeout(async () => {
     const kutu = $('#sonuclar');
     kutu.innerHTML = '<p>İnternette aranıyor…</p>';
@@ -225,33 +253,44 @@ function araZamanla(bekle = 600) {
       : `<p>${metin || 'İnternette bulunamadı. Bilgileri elle yazabilirsin.'}</p>`;
   }, bekle);
 }
-$('#form').elements.ad.addEventListener('input', () => araZamanla());
+$('#form').elements.ad.addEventListener('input', () => { if (!duzenlenen) { secilen = null; araZamanla(); } });
+$('#internet').addEventListener('click', () => araZamanla(0));
 $('#sonuclar').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const s = sonuclar[b.dataset.n], f = $('#form').elements;
-  for (const k of ['ad', 'diger', 'yil', 'tur', 'dil', 'sure']) f[k].value = s[k];
+  const s = secilen = sonuclar[b.dataset.n], f = $('#form').elements;
+  const yaz = (x) => { for (const k of ['ad', 'diger', 'yil', 'tur', 'dil', 'sure', 'tSezon', 'tBolum']) if (x[k]) f[k].value = x[k]; if (x.imdb) f.imdb.value = puanYaz(x.imdb); };
+  for (const k of ['diger', 'yil', 'tur', 'dil', 'sure', 'tSezon', 'tBolum', 'imdb']) f[k].value = '';
   f.tip.value = s.tip;
-  $('#sonuclar').innerHTML = `<p>Bilgiler dolduruldu.${s.tip === 'film' && !s.sure ? ' Süresi internette yok, istersen elle yaz.' : ''}</p>`;
+  yaz(s);
+  $('#sonuclar').innerHTML = '<p>Bilgiler dolduruldu.</p>';
+  ayrintiGetir(s).then((d) => {
+    Object.assign(s, Object.fromEntries(Object.entries(d).filter(([k, v]) => v && ALANLAR.includes(k) && (!s[k] || k === 'tSezon' || k === 'tBolum'))));
+    if (secilen === s && $('#formPencere').open) yaz({ tSezon: s.tSezon, tBolum: s.tBolum, sure: s.sure, imdb: s.imdb });
+  }).catch(() => {}); // kayıttan sonra doldurHepsi yeniden dener
 });
 $('#ekle').addEventListener('click', () => { bekleyen = null; form(null, { ad: arama.trim() }); });
 $('#formPencere').addEventListener('close', () => { bekleyen = null; });
 $('#form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  const d = { tip: f.tip.value, yil: Number(f.yil.value) || '', imdb: puanCevir(f.imdb.value), sure: sayi(f.sure.value) || '' };
+  const d = { tip: f.tip.value, yil: Number(f.yil.value) || '', imdb: puanCevir(f.imdb.value), sure: f.tip.value === 'film' ? sayi(f.sure.value) || '' : '',
+    tSezon: f.tip.value === 'dizi' ? sayi(f.tSezon.value) || '' : '', tBolum: f.tip.value === 'dizi' ? sayi(f.tBolum.value) || '' : '', denendi: '' };
+  if (secilen) for (const k of ['imdbId', 'maze', 'bSure']) d[k] = secilen[k] || '';
   for (const k of ['ad', 'diger', 'tur', 'dil', 'seri']) d[k] = f[k].value.trim();
   if (!d.ad) return f.ad.focus();
   if (duzenlenen) {
     // Değişmediyse boş kalsın, güncel değer bilgiler.js'ten gelsin.
     if (d.imdb === BILGILER[duzenlenen.id]?.[0]) d.imdb = '';
     if (d.sure === BILGILER[duzenlenen.id]?.[1]) d.sure = '';
+    if (d.tSezon === BILGILER[duzenlenen.id]?.[2]) d.tSezon = '';
+    if (d.tBolum === BILGILER[duzenlenen.id]?.[3]) d.tBolum = '';
     Object.assign(duzenlenen, d);
     izlendiYap(duzenlenen, f.izlendi.checked);
   }
   else {
     const ayni = state.items.find((i) => i.tip === d.tip && (sade(i.ad) === sade(d.ad) || sade(i.diger) === sade(d.ad)) && (!d.yil || !i.yil || i.yil === d.yil));
     if (ayni) return toast(`${ayni.ad} zaten listende`);
-    const i = { id: yeniId(), ...d, izlendi: false, izlenme: '', sirada: false, sezon: 0, bolum: 0 };
+    const i = { ...EK, id: yeniId(), ...d, izlendi: false, izlenme: '', sirada: false, sezon: 0, bolum: 0 };
     izlendiYap(i, f.izlendi.checked);
     if (bekleyen) i.izlenme = ''; // nottan gelen kayıt, izlenme yılı bilinmiyor
     state.items.push(i);
@@ -262,6 +301,7 @@ $('#form').addEventListener('submit', (e) => {
     if (durumlar[sekme] !== 'hepsi') durumlar[sekme] = i.izlendi ? 'izledim' : 'liste';
   }
   kaydet(); $('#formPencere').close(); ciz(); toast('Kaydedildi');
+  doldurHepsi();
 });
 $('#sil').addEventListener('click', () => {
   const i = duzenlenen; const yer = state.items.indexOf(i);
@@ -269,6 +309,66 @@ $('#sil').addEventListener('click', () => {
   kaydet(); $('#formPencere').close(); ciz();
   toast(`${i.ad} silindi`, () => { state.items.splice(yer, 0, i); kaydet(); ciz(); });
 });
+
+/* ---------- Eksik bilgileri kendiliğinden doldurma ---------- */
+const boyuEksik = (i) => (i.tip === 'film' ? !sure(i) : !toplam(i).sezon || !toplam(i).bolum);
+function eksik(i) {
+  return !i.yil || !i.tur || boyuEksik(i);
+}
+const puanBekliyor = (i) => !puan(i) && !!localStorage.getItem(OMDB_KEY) && i.denendi !== bugun();
+const mazeNo = (i) => i.maze || (i.tip === 'dizi' && BILGILER[i.id]?.[4]) || '';
+const gunFarki = (t) => (Date.now() - new Date(t || BILGI_TARIHI)) / 864e5;
+const bayat = (i) => i.tip === 'dizi' && mazeNo(i) && gunFarki(i.guncel) > 14;
+
+// Adı ve tipi birebir uyan tek yapımı, birden fazlaysa açık ara en bilineni seçer. Emin değilse null.
+function eminSec(i, liste) {
+  const ayniAd = (s) => s.uyum || sade(s.ad) === sade(i.ad) || (s.diger && sade(s.diger) === sade(i.ad));
+  const a = liste.filter((s) => s.tip === i.tip && ayniAd(s) && (!i.yil || !s.yil || Math.abs(i.yil - s.yil) <= 1)).sort((x, y) => y.unlu - x.unlu);
+  return a.length === 1 || (a.length > 1 && a[0].unlu >= 5 && a[0].unlu >= 3 * a[1].unlu) ? a[0] : null;
+}
+async function doldur(i) {
+  let s = { tip: i.tip, imdbId: i.imdbId, maze: mazeNo(i), imdb: puan(i) };
+  if (!s.imdbId && !s.maze) {
+    s = eminSec(i, await internetteAra(i.ad));
+    if (!s) return null;
+  } else if (!i.yil || !i.tur || (i.tip === 'film' && !sure(i))) {
+    const ayni = (await internetteAra(i.ad)).find((x) => (s.imdbId && x.imdbId === s.imdbId) || (s.maze && x.maze === s.maze));
+    if (ayni) s = { ...ayni, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v)) };
+  }
+  const d = await ayrintiGetir(s);
+  return { ...tamamla({ ...d }, s), yeniSayi: d.tSezon && d.tBolum ? d : null };
+}
+let dolduruyor = false;
+async function doldurHepsi() {
+  if (dolduruyor || !navigator.onLine) return;
+  dolduruyor = true;
+  let dolan = 0, hata = 0;
+  const bakilan = new Set();
+  while (hata < 3) {
+    try {
+      const i = state.items.find((x) => !bakilan.has(x.id) && ((eksik(x) && x.denendi !== bugun()) || puanBekliyor(x) || bayat(x)));
+      if (!i) break;
+      bakilan.add(i.id);
+      const eksikti = eksik(i);
+      const s = await doldur(i);
+      hata = 0;
+      // Düzenleme penceresi açıkken altındaki kayıt değişmesin.
+      while ($('#formPencere').open) await new Promise((r) => setTimeout(r, 400));
+      if (!state.items.includes(i)) continue;
+      if (s) {
+        tamamla(i, s);
+        if (s.yeniSayi) { i.tSezon = s.yeniSayi.tSezon; i.tBolum = s.yeniSayi.tBolum; i.guncel = bugun(); }
+      }
+      i.denendi = bugun();
+      if (eksikti && !eksik(i)) dolan++;
+      kaydet(); ciz();
+      await new Promise((r) => setTimeout(r, 500)); // servisleri yormamak için
+    } catch { hata++; } // art arda 3 hatada bırakır, sonraki açılışta sürer
+  }
+  dolduruyor = false;
+  if (dolan) toast(dolan === 1 ? '1 kaydın bilgisi internetten dolduruldu' : `${dolan} kaydın bilgisi internetten dolduruldu`);
+}
+addEventListener('online', doldurHepsi);
 
 /* ---------- Dizide kalınan yer ---------- */
 let yerDizi = null;
@@ -331,6 +431,20 @@ function temaUygula() {
 koyuMu.addEventListener('change', temaUygula);
 $('#tema').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { localStorage.setItem(THEME_KEY, b.dataset.v); temaUygula(); } });
 $('#ayarlar').addEventListener('click', () => $('#ayarPencere').showModal());
+$('#omdb').value = localStorage.getItem(OMDB_KEY) || '';
+$('#omdbKaydet').addEventListener('click', async () => {
+  const key = $('#omdb').value.trim();
+  if (!key) { localStorage.removeItem(OMDB_KEY); return toast('Anahtar silindi'); }
+  try {
+    const r = await fetch(`https://www.omdbapi.com/?i=tt0111161&apikey=${encodeURIComponent(key)}`);
+    if (r.status === 401) return toast('Bu anahtar çalışmıyor. E-postadaki onay bağlantısına bastın mı?');
+    if (!r.ok) throw 0;
+  } catch { return toast('Şu an denenemedi, birazdan tekrar dene'); }
+  localStorage.setItem(OMDB_KEY, key);
+  state.items.forEach((i) => { if (!puan(i)) i.denendi = ''; });
+  toast('Anahtar çalışıyor, puanlar dolduruluyor');
+  doldurHepsi();
+});
 $('#yedekAl').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'noche-de-cine', v: 1, data: state }, null, 2)], { type: 'application/json' }));
@@ -360,6 +474,6 @@ function toast(metin, geri) {
   toastZaman = setTimeout(() => { t.hidden = true; }, geri ? 5000 : 2500);
 }
 
-temaUygula(); kaydet(); ciz();
+temaUygula(); kaydet(); ciz(); doldurHepsi();
 navigator.storage?.persist?.();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

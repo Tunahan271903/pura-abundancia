@@ -134,7 +134,7 @@ const DIZILER = [
 // secenekler: [etiket, açıklama, eklenecek kayıtlar [tip, ...katalog satırı]]
 const BELIRSIZLER = [
   { id: 'spartacus', yazilan: 'Spartacus', izlendi: 1, secenekler: [
-    ['Dizi', '2010, 4 sezon', [['dizi', 'Spartacus', '', 2010, 'Tarihî', 'İngilizce']]],
+    ['Dizi', '2010, Starz', [['dizi', 'Spartacus', '', 2010, 'Tarihî', 'İngilizce']]],
     ['Film', '1960, Kirk Douglas', [['film', 'Spartacus', 'Spartaküs', 1960, 'Tarihî', 'İngilizce']]],
   ] },
   { id: 'punisher', yazilan: 'Punisher', izlendi: 1, secenekler: [
