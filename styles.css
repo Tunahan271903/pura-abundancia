@@ -259,3 +259,17 @@ body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .aware p { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }
 .status.tag { color: #bf5af2; font-weight: 500; }
 input.switch { flex: 0 0 auto; width: 22px; height: 22px; accent-color: var(--ok); }
+
+/* ---------- v7: hayatıma çektiklerim, yıl özeti ---------- */
+.wish-av { background: linear-gradient(135deg, #0f7a5c, #c9a227); font-size: 20px; }
+.wish-ask { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 14px; }
+.wish-ask span { width: 100%; font-weight: 600; color: var(--text); }
+.wish-ask .paid-btn { margin-top: 0; }
+.paid-btn.gold { background: rgba(201,162,39,.18); color: #a8851a; }
+.paid-btn.soft { background: var(--field); color: var(--muted); }
+.list li.ask { align-items: flex-start; }
+.btn-wide.muted { color: var(--muted); }
+.wish-done { margin-top: 12px; }
+.wish-done summary { color: var(--muted); font-size: 14px; padding: 8px 4px; cursor: pointer; }
+.recap .sub-title { font-size: 14px; color: var(--muted); font-weight: 500; margin: 14px 0 2px; }
+.recap.year { background: linear-gradient(160deg, rgba(15,122,92,.10), rgba(201,162,39,.10)), var(--card); }

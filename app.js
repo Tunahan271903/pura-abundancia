@@ -98,11 +98,11 @@ function hasOtherCurrencies() { return db.txs.some((t) => t.currency !== currenc
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (d && Array.isArray(d.subs) && Array.isArray(d.txs)) return d;
+    if (d && Array.isArray(d.subs) && Array.isArray(d.txs)) { if (!Array.isArray(d.wishes)) d.wishes = []; return d; }
   } catch { /* yoksay */ }
   let subs = [];
   try { subs = JSON.parse(localStorage.getItem(OLD_KEY)) || []; } catch { /* yoksay */ }
-  return { version: 2, subs, txs: [] };
+  return { version: 2, subs, txs: [], wishes: [] };
 }
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
 
@@ -148,7 +148,7 @@ function currencyName() { return { TRY: 'TL', USD: 'dolar', EUR: 'euro' }[curren
 const colorCache = {};
 function colorFor(cat) {
   if (colorCache[cat]) return colorCache[cat];
-  const all = [...new Set([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES, ...SUB_CATEGORIES,
+  const all = [...new Set(['Hayatıma çektiklerim', ...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES, ...SUB_CATEGORIES,
     ...db.txs.map((t) => t.category), ...db.subs.map((s) => s.category)])];
   return (colorCache[cat] = COLORS[Math.max(0, all.indexOf(cat)) % COLORS.length]);
 }
@@ -293,6 +293,7 @@ function renderHome() {
   }
 
   renderStreak();
+  renderWishes();
   const up = $('#homeUpcoming'); up.textContent = '';
   [...db.subs].sort((a, b) => dueDate(a) - dueDate(b)).slice(0, 4).forEach((s) => up.append(subRow(s)));
   const rec = $('#homeRecent'); rec.textContent = '';
@@ -400,8 +401,56 @@ function fillRecap(box, m) {
   box.append(el('p', 'hint', msg));
 }
 
+// Yıl özeti: seçili ayın yılı için
+function fillYear(box, year) {
+  const list = db.txs
+    .filter((t) => parseDate(t.date).getFullYear() === year)
+    .map((t) => ({ ...t, amount: conv(t.amount, t.currency) }))
+    .filter((t) => t.amount !== null);
+  box.textContent = '';
+  box.append(el('h2', '', `🌟 ${year} yıl özeti`));
+  if (!list.length) { box.append(el('p', 'hint', 'Bu yıl için henüz kayıt yok.')); return; }
+  const inc = sum(list, 'income'), exp = sum(list, 'expense');
+  const byCat = {};
+  list.filter((t) => t.type === 'expense').forEach((t) => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const months = [...Array(12)].map((_, i) => {
+    const l = list.filter((t) => parseDate(t.date).getMonth() === i);
+    return { i, n: l.length, net: sum(l, 'income') - sum(l, 'expense'), inc: sum(l, 'income') };
+  }).filter((m) => m.n);
+  const best = months.slice().sort((a, b) => b.net - a.net)[0];
+  const monthName = (i) => new Intl.DateTimeFormat('tr-TR', { month: 'long' }).format(new Date(year, i, 1));
+  const got = db.wishes.filter((w) => w.status === 'got' && w.doneAt && w.doneAt.startsWith(String(year))).length;
+  const ul = el('ul', 'kv');
+  const rows = [
+    ['Gelen bereket', fmt(inc)],
+    ['Akış', fmt(exp)],
+    [inc - exp >= 0 ? 'Biriktirdiğin' : 'Birikimden akan', fmt(Math.abs(inc - exp))],
+    ['Paylaştığın', fmt(sharedIn(list))],
+    ['Kendine yatırımın', fmt(investedIn(list))],
+    ['En iyi ay', best ? `${monthName(best.i)} · ${fmt(best.net)}` : '—'],
+    ['Hayatına çektiklerin', `${got} şey`],
+  ];
+  rows.forEach(([k, v]) => { const li = el('li'); li.append(el('span', '', k), el('span', '', v)); ul.append(li); });
+  box.append(ul);
+  if (top.length) {
+    box.append(el('h3', 'sub-title', 'En çok aktığı yerler'));
+    const tl = el('ul', 'kv');
+    top.forEach(([c, v], i) => {
+      const li = el('li');
+      li.append(el('span', '', `${['🥇', '🥈', '🥉'][i]} ${c}`), el('span', '', `${fmt(v)} · %${Math.round((v / exp) * 100)}`));
+      tl.append(li);
+    });
+    box.append(tl);
+  }
+  box.append(el('p', 'hint', inc - exp > 0
+    ? `Bu yıl ${fmt(inc - exp)} bereket biriktirdin. Bolluğun her yıl büyüsün. ✨`
+    : 'Bu yıl bereket akışta oldu. Yeni yıl, yeni bolluk. 🌱'));
+}
+
 function renderStats() {
   fillRecap($('#statsRecap'), month);
+  fillYear($('#yearRecap'), month.getFullYear());
   // Son 6 ay çubuk grafik
   const chart = $('#barChart'); chart.textContent = '';
   const months = [...Array(6)].map((_, i) => addMonths(month, i - 5));
@@ -614,6 +663,106 @@ function renderStreak() {
   $('#streakText').textContent = text;
 }
 
+/* ================= Hayatıma çektiklerim ================= */
+// Durumlar: 'open' (çekiliyor), 'got' (hayatıma geldi), 'released' (serbest bırakıldı)
+const WISH_DAYS = 7;
+function wishDue(w) { return w.status === 'open' && daysUntil(addDays(parseDate(w.askAt || w.added), WISH_DAYS)) <= 0; }
+function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function renderWishes() {
+  const open = db.wishes.filter((w) => w.status === 'open');
+  const done = db.wishes.filter((w) => w.status !== 'open').sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const ul = $('#wishList'); ul.textContent = '';
+  open.sort((a, b) => Number(wishDue(b)) - Number(wishDue(a)) || a.added.localeCompare(b.added)).forEach((w) => {
+    const li = el('li');
+    li.addEventListener('click', () => openWish(w.id));
+    const info = el('div', 'info');
+    const days = -daysUntil(parseDate(w.added));
+    info.append(el('div', 'name', w.name), el('div', 'sub', (w.note ? w.note + ' · ' : '') + (days === 0 ? 'Bugün eklendi' : `${days} gündür çekiyorsun`)));
+    const right = el('div', 'right');
+    if (w.amount) right.append(el('div', 'amt', fmt(w.amount, w.currency)));
+    if (wishDue(w)) {
+      li.classList.add('ask');
+      const q = el('div', 'wish-ask');
+      q.append(el('span', '', 'Bu hâlâ kalbinde mi?'));
+      const yes = el('button', 'paid-btn', 'Evet, çekmeye devam 💚');
+      yes.addEventListener('click', (e) => { e.stopPropagation(); w.askAt = iso(today()); save(); render(); });
+      const got = el('button', 'paid-btn gold', 'Hayatıma geldi 🎉');
+      got.addEventListener('click', (e) => { e.stopPropagation(); wishGot(w.id); });
+      const rel = el('button', 'paid-btn soft', 'Serbest bırak 🍃');
+      rel.addEventListener('click', (e) => { e.stopPropagation(); wishRelease(w.id); });
+      q.append(yes, got, rel);
+      info.append(q);
+    }
+    li.append(el('div', 'avatar wish-av', '✨'), info, right);
+    ul.append(li);
+  });
+  const gotN = db.wishes.filter((w) => w.status === 'got').length;
+  $('#wishSummary').textContent = open.length || gotN
+    ? `${open.length} şeyi hayatına çekiyorsun` + (gotN ? `, ${gotN} tanesi hayatına geldi. 🎉` : '.') + ' Bir hafta sonra kalbinde hâlâ yerleri var mı diye nazikçe soracağım.'
+    : 'Hayatına çekmek istediğin şeyleri yaz. Bir hafta sonra kalbinde hâlâ yerleri var mı diye nazikçe soracağım.';
+  $('#wishDoneWrap').hidden = done.length === 0;
+  $('#wishDoneTitle').textContent = `Gerçekleşenler ve serbest bıraktıklarım (${done.length})`;
+  const dl = $('#wishDone'); dl.textContent = '';
+  done.forEach((w) => {
+    const li = el('li');
+    li.addEventListener('click', () => openWish(w.id));
+    const info = el('div', 'info');
+    info.append(el('div', 'name', w.name), el('div', 'sub', (w.status === 'got' ? '🎉 Hayatıma geldi' : '🍃 Serbest bıraktım') + (w.doneAt ? ' · ' + dateFmt.format(parseDate(w.doneAt)) : '')));
+    const right = el('div', 'right');
+    if (w.amount) right.append(el('div', 'amt', fmt(w.amount, w.currency)));
+    li.append(el('div', 'avatar wish-av', w.status === 'got' ? '🎉' : '🍃'), info, right);
+    dl.append(li);
+  });
+}
+// Hayatıma geldi: tutarı varsa akış olarak kaydedilir, kutlama gösterilir
+function wishGot(id) {
+  const w = db.wishes.find((x) => x.id === id);
+  if (!w) return;
+  w.status = 'got'; w.doneAt = iso(today());
+  if (w.amount > 0) {
+    db.txs.push({ id: uid(), type: 'expense', amount: w.amount, currency: w.currency, category: 'Hayatıma çektiklerim', date: iso(today()), note: w.name, wishId: w.id });
+  }
+  save(); render();
+  celebrate({ title: w.name, text: 'Hayatına çektin! Bolluk sana akmaya devam ediyor.' });
+}
+function wishRelease(id) {
+  const w = db.wishes.find((x) => x.id === id);
+  if (!w) return;
+  w.status = 'released'; w.doneAt = iso(today());
+  save(); render();
+}
+
+const wishSheet = $('#wishSheet'), wishForm = $('#wishForm');
+let wishEditing = null;
+function openWish(id = null) {
+  wishEditing = id; wishForm.reset();
+  const w = id ? db.wishes.find((x) => x.id === id) : null;
+  $('#wishTitle').textContent = w ? 'Hayatıma çektiğim' : 'Hayatıma çekiyorum';
+  $('#wishDelete').hidden = !w;
+  $('#wishActions').hidden = !(w && w.status === 'open');
+  const f = wishForm.elements;
+  if (w) { f.name.value = w.name; f.amount.value = w.amount || ''; f.currency.value = w.currency; f.note.value = w.note || ''; }
+  else f.currency.value = currency;
+  wishSheet.showModal();
+}
+wishForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!wishForm.reportValidity()) return;
+  const f = wishForm.elements;
+  const amt = parseFloat(f.amount.value);
+  const data = { name: f.name.value.trim(), amount: amt > 0 ? Math.round(amt * 100) / 100 : 0, currency: f.currency.value, note: f.note.value.trim() };
+  if (wishEditing) db.wishes = db.wishes.map((w) => (w.id === wishEditing ? { ...w, ...data } : w));
+  else db.wishes.push({ id: uid(), ...data, status: 'open', added: iso(today()) });
+  save(); wishSheet.close(); render();
+});
+$('#wishGotBtn').addEventListener('click', () => { const id = wishEditing; wishSheet.close(); wishGot(id); });
+$('#wishReleaseBtn').addEventListener('click', () => { const id = wishEditing; wishSheet.close(); wishRelease(id); });
+$('#wishDelete').addEventListener('click', () => {
+  db.wishes = db.wishes.filter((w) => w.id !== wishEditing);
+  save(); wishSheet.close(); render();
+});
+$('#addWishBtn').addEventListener('click', () => openWish());
+
 /* ================= Gelir kutlaması ================= */
 const THANKS = [
   'Bereketin artıyor. Şükürler olsun!',
@@ -625,8 +774,8 @@ const THANKS = [
 let celebrateTimer;
 function celebrate(t) {
   const box = $('#celebrate');
-  $('#celebrateAmount').textContent = '+' + fmt(t.amount, t.currency);
-  $('#celebrateText').textContent = THANKS[Math.floor(Math.random() * THANKS.length)];
+  $('#celebrateAmount').textContent = t.title || ('+' + fmt(t.amount, t.currency));
+  $('#celebrateText').textContent = t.text || THANKS[Math.floor(Math.random() * THANKS.length)];
   $$('.coin', box).forEach((c) => box.removeChild(c));
   for (let i = 0; i < 18; i++) {
     const c = el('span', 'coin', ['🪙', '✨', '💚', '🌟'][i % 4]);
@@ -700,7 +849,8 @@ $('#importFile').addEventListener('change', async (e) => {
     const subs = Array.isArray(data) ? data : data.subs;
     const txs = Array.isArray(data.txs) ? data.txs : [];
     if (!Array.isArray(subs)) throw new Error();
-    db = { version: 2, subs: subs.filter((s) => s && s.id && s.name && s.nextDate), txs: txs.filter((t) => t && t.id && t.date && t.amount) };
+    const wishes = Array.isArray(data.wishes) ? data.wishes.filter((w) => w && w.id && w.name) : [];
+    db = { version: 2, subs: subs.filter((s) => s && s.id && s.name && s.nextDate), txs: txs.filter((t) => t && t.id && t.date && t.amount), wishes };
     save(); render();
     $('#dataHint').textContent = 'Yedek yüklendi.';
   } catch {

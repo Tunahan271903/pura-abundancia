@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <header class="topbar">
@@ -62,6 +62,17 @@
       <ul id="homeUpcoming" class="list"></ul>
       <h2 class="section-title">Son işlemler</h2>
       <ul id="homeRecent" class="list"></ul>
+
+      <h2 class="section-title">✨ Hayatıma çektiklerim</h2>
+      <div class="card wish-intro">
+        <p class="hint" id="wishSummary">Hayatına çekmek istediğin şeyleri yaz. Bir hafta sonra kalbinde hâlâ yerleri var mı diye nazikçe soracağım.</p>
+      </div>
+      <ul id="wishList" class="list"></ul>
+      <button class="btn-wide" id="addWishBtn">+ Hayatıma çekmek istediğim bir şey</button>
+      <details class="wish-done" id="wishDoneWrap" hidden>
+        <summary id="wishDoneTitle"></summary>
+        <ul id="wishDone" class="list"></ul>
+      </details>
     </section>
 
     <!-- İŞLEMLER -->
@@ -121,6 +132,7 @@
         <button class="icon-btn" data-month="1" aria-label="Sonraki ay">›</button>
       </div>
       <div class="card recap" id="statsRecap"></div>
+      <div class="card recap year" id="yearRecap"></div>
       <div class="card">
         <h2>Son 6 ay</h2>
         <div id="barChart" class="bar-chart"></div>
@@ -193,6 +205,32 @@
     </form>
   </dialog>
 
+  <!-- Hayatıma çektiklerim formu -->
+  <dialog id="wishSheet" class="sheet">
+    <form id="wishForm" method="dialog">
+      <div class="sheet-head">
+        <button type="button" class="link-btn" data-close>Vazgeç</button>
+        <strong id="wishTitle">Hayatıma çekiyorum</strong>
+        <button type="submit" class="link-btn bold">Kaydet</button>
+      </div>
+      <div class="group">
+        <label>Ne?<input name="name" required maxlength="50" placeholder="Örn. Yeni bisiklet"></label>
+        <label>Tahmini tutar<input name="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="İsteğe bağlı"></label>
+        <label>Para birimi
+          <select name="currency"><option value="TRY">TL</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
+        </label>
+      </div>
+      <div class="group">
+        <label>Neden istiyorum?<input name="note" maxlength="80" placeholder="İsteğe bağlı"></label>
+      </div>
+      <div id="wishActions" hidden>
+        <button type="button" class="btn-wide" id="wishGotBtn">🎉 Hayatıma geldi</button>
+        <button type="button" class="btn-wide muted" id="wishReleaseBtn">🍃 Serbest bırakıyorum</button>
+      </div>
+      <button type="button" class="danger" id="wishDelete" hidden>Listeden sil</button>
+    </form>
+  </dialog>
+
   <!-- Abonelik formu -->
   <dialog id="subSheet" class="sheet">
     <form id="subForm" method="dialog">
@@ -236,6 +274,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
