@@ -60,7 +60,7 @@ const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></
 
 // ---------- Veri ----------
 let state = load();
-function blank() { return { v: 1, routines: [], tasks: [], log: {}, best: 0, celebrated: {} }; }
+function blank() { return { v: 1, routines: [], tasks: [], log: {}, best: 0, celebrated: {}, dreams: [], dreamsSeeded: false }; }
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -151,7 +151,7 @@ const expanded = new Set();
 let weekOffset = 0;
 let quoteShift = 0;
 
-const TITLES = { today: 'Bugün', tasks: 'Görevler', routines: 'Rutinler', week: 'Hafta' };
+const TITLES = { today: 'Bugün', tasks: 'Görevler', routines: 'Rutinler', week: 'Hafta', bucket: 'Bucket List' };
 function setView(v) {
   view = v;
   $$('.view').forEach((s) => { s.hidden = s.dataset.view !== v; });
@@ -168,6 +168,7 @@ function render() {
   if (view === 'tasks') renderTasks();
   if (view === 'routines') renderRoutines();
   if (view === 'week') renderWeek();
+  if (view === 'bucket') renderBucket();
   save();
 }
 
@@ -775,7 +776,7 @@ document.addEventListener('click', (e) => {
   else if (d.week) { weekOffset = Math.min(0, weekOffset + Number(d.week)); renderWeek(); }
 });
 $$('.sheet-backdrop').forEach((b) => b.addEventListener('click', (e) => { if (e.target === b) closeSheets(); }));
-$('#fab').addEventListener('click', () => (view === 'routines' ? openRoutineForm() : openTaskForm()));
+$('#fab').addEventListener('click', () => (view === 'routines' ? openRoutineForm() : view === 'bucket' ? openDreamForm() : openTaskForm()));
 $('#taskMode').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   taskMode = b.dataset.v;
@@ -812,8 +813,277 @@ function dayCheck() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayCheck(); render(); } });
 setInterval(dayCheck, 60000);
 
+// ---------- Bucket List ----------
+// Başlangıç listesi telefona yalnızca bir kez yazılır; sonra silinen madde geri gelmez.
+const DREAM_SEED = [
+  ['⚽', 'Premier Lig maçı izlemek canlı olarak'],
+  ['🌍', 'Dünyayı gezmek'],
+  ['🏀', 'NBA maçı izlemek'],
+  ['🚁', 'Helikopter veya uçaktan atlamak'],
+  ['🪂', 'Uçaktan paraşütle atlamak'],
+  ['🏆', 'Şampiyonlar Ligi maçı izlemek canlı olarak statta'],
+  ['🤿', 'Dalış yapmak'],
+  ['⛷️', 'Kayak yapmak'],
+  ['🏰', "Mont-Saint-Michel'e gitmek"],
+  ['🦅', "Beşiktaş'ın maçına gitmek"],
+];
+const DREAM_EMOJIS = ['🌍', '✈️', '🏝️', '🗼', '🏰', '🗽', '🏔️', '🌋', '🌌', '🎢', '🪂', '🤿', '⛷️', '🏄', '🚀', '⚽', '🏀', '🎸', '🎤', '📚', '🏠', '🚗', '❤️', '🌠'];
+const DREAM_GRADS = [
+  ['#ff9a5a', '#ff5e7e'], ['#7b5cff', '#5b8cff'], ['#2ec4a6', '#3a86ff'], ['#ff5e7e', '#7b5cff'],
+  ['#ffb13b', '#ff6f61'], ['#5b8cff', '#2ec4a6'], ['#c450ff', '#ff5e9a'], ['#00b4d8', '#7b5cff'],
+];
+let bucketMode = 'open';
+let openDreamId = null;
+let editingDream = null;
+let lastFulfilled = null;
+
+function seedDreams() {
+  if (!Array.isArray(state.dreams)) state.dreams = [];
+  if (state.dreamsSeeded) return;
+  const t = Date.now();
+  DREAM_SEED.forEach(([emoji, title], i) => state.dreams.push({ id: uid(), emoji, title, note: '', steps: [], done: false, doneAt: null, memory: '', created: t + i }));
+  state.dreamsSeeded = true;
+  save();
+}
+
+function dreamGrad(d) {
+  const i = Math.max(0, state.dreams.indexOf(d)) % DREAM_GRADS.length;
+  const [a, b] = DREAM_GRADS[i];
+  return `linear-gradient(135deg, ${a}, ${b})`;
+}
+
+function niceLongDate(s) {
+  if (!s) return '';
+  const d = parse(s);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function makeStars() {
+  const box = $('.stars');
+  if (box.childElementCount) return;
+  box.innerHTML = Array.from({ length: 26 }, () => {
+    const s = Math.random() * 2.5 + 1.5;
+    return `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-delay:${(Math.random() * 3).toFixed(2)}s;animation-duration:${(2 + Math.random() * 3).toFixed(2)}s"></i>`;
+  }).join('');
+}
+
+function renderBucket() {
+  makeStars();
+  const all = state.dreams || [];
+  const done = all.filter((d) => d.done);
+  $('#bucketCount').textContent = all.length ? `${all.length} hayalden ${done.length} tanesi gerçekleşti` : 'Hayallerini yaz';
+  $('#bucketSub').textContent = !all.length ? 'İlk hayalini + ile ekle 🌠'
+    : done.length === all.length ? 'Hepsini yaşadın! Yeni hayaller ekleme zamanı 🌟'
+    : done.length ? 'Her biri yaşanmış bir hikâye. Sırada ne var?' : 'Hepsi bir gün gerçek olacak. İlk adımı seç ✨';
+  requestAnimationFrame(() => { $('#bucketBar').style.width = `${all.length ? Math.round((done.length / all.length) * 100) : 0}%`; });
+  $$('#bucketMode button').forEach((b) => b.classList.toggle('active', b.dataset.v === bucketMode));
+
+  const list = bucketMode === 'done'
+    ? done.sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''))
+    : all.filter((d) => !d.done);
+  let html = list.map((d, i) => {
+    const steps = d.steps || [];
+    const sd = steps.filter((x) => x.done).length;
+    const pulse = d.id === lastFulfilled ? 'pulse' : '';
+    return `<button class="dream ${d.done ? 'done' : ''} ${pulse}" data-dream="${d.id}" style="background:${dreamGrad(d)};animation-delay:${Math.min(i, 12) * 55}ms">
+      ${d.done ? '<span class="d-check">✓</span>' : ''}
+      <span class="d-emoji">${esc(d.emoji || '🌠')}</span>
+      <span><span class="d-title">${esc(d.title)}</span>
+      ${d.done ? `<span class="d-date">🏆 ${esc(niceLongDate(d.doneAt))}</span>`
+        : steps.length ? `<span class="d-steps">${sd}/${steps.length} adım</span><span class="d-bar"><i style="width:${Math.round((sd / steps.length) * 100)}%"></i></span>` : ''}</span>
+    </button>`;
+  }).join('');
+  if (bucketMode === 'open') html += `<button class="dream add" data-dream-add="1" style="animation-delay:${Math.min(list.length, 12) * 55}ms"><span class="d-emoji">＋</span><span class="d-title">Yeni hayal ekle</span></button>`;
+  $('#bucketGrid').innerHTML = html;
+  lastFulfilled = null;
+  const empty = bucketMode === 'done' && !list.length;
+  $('#bucketEmpty').hidden = !empty;
+  $('#bucketEmpty').innerHTML = '<div class="empty-icon">🏆</div><strong>İlk hayalin seni bekliyor</strong><p class="hint">Bir hayalini gerçekleştirdiğinde burada tarihi ve anı notuyla parlayacak.</p>';
+}
+
+function openDream(id) {
+  const d = state.dreams.find((x) => x.id === id);
+  if (!d) return;
+  openDreamId = id;
+  $('#dreamTop').style.background = d.done ? 'linear-gradient(135deg, #ffd25e, #ffb13b 50%, #ff8a3d)' : dreamGrad(d);
+  $('#dreamEmoji').textContent = d.emoji || '🌠';
+  $('#dreamTitle').textContent = d.title;
+  $('#dreamBadge').hidden = !d.done;
+  $('#dreamBadge').textContent = d.done ? `🏆 ${niceLongDate(d.doneAt)} tarihinde gerçekleşti` : '';
+  $('#dreamNote').hidden = !d.note;
+  $('#dreamNote').textContent = d.note || '';
+  $('#dreamMemory').hidden = !(d.done && d.memory);
+  $('#dreamMemory').innerHTML = d.memory ? `<b>Anı notu</b>${esc(d.memory)}` : '';
+  renderDreamSteps(d);
+  $('#fulfillBox').hidden = true;
+  $('#fulfillBtn').hidden = d.done;
+  $('#dreamUndoBtn').hidden = !d.done;
+  openSheet('#dreamSheet');
+}
+
+function renderDreamSteps(d) {
+  const steps = d.steps || [];
+  $('#dreamStepsBox').hidden = !steps.length;
+  $('#dreamStepsCount').textContent = steps.length ? `· ${steps.filter((x) => x.done).length}/${steps.length}` : '';
+  $('#dreamSteps').innerHTML = steps.map((x) => `<div class="item-wrap"><div class="item"><button class="step ${x.done ? 'on' : ''}" data-dstep="${x.id}" style="flex:1"><span class="mini">${CHECK_SVG}</span><span class="st">${esc(x.title)}</span></button></div></div>`).join('');
+}
+
+$('#dreamSteps').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dstep]');
+  const d = state.dreams.find((x) => x.id === openDreamId);
+  if (!b || !d) return;
+  const st = d.steps.find((x) => x.id === b.dataset.dstep);
+  st.done = !st.done;
+  if (st.done) haptic();
+  save();
+  renderDreamSteps(d);
+  if (d.steps.every((x) => x.done) && !d.done) toast('Tüm adımlar hazır! Sıra o anı yaşamakta ✨');
+  if (view === 'bucket') renderBucket();
+});
+
+$('#fulfillBtn').addEventListener('click', () => {
+  $('#fulfillBtn').hidden = true;
+  $('#fulfillBox').hidden = false;
+  $('#fulfillDate').value = today();
+  $('#fulfillMemory').value = '';
+  setTimeout(() => $('#fulfillBox').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+});
+$('#fulfillSave').addEventListener('click', () => {
+  const d = state.dreams.find((x) => x.id === openDreamId);
+  if (!d) return;
+  d.done = true;
+  d.doneAt = $('#fulfillDate').value || today();
+  d.memory = $('#fulfillMemory').value.trim();
+  (d.steps || []).forEach((x) => { x.done = true; });
+  haptic();
+  save();
+  closeSheets();
+  lastFulfilled = d.id;
+  bucketMode = 'done';
+  renderBucket();
+  const all = state.dreams.length;
+  const n = state.dreams.filter((x) => x.done).length;
+  $('#celebrateTitle').textContent = 'Bir hayal gerçek oldu!';
+  $('#celebrateText').textContent = `${d.emoji || '🌠'} ${d.title}. Artık ${all} hayalinden ${n} tanesini yaşadın. Bu anı hep seninle 🌟`;
+  $('.celebrate-emoji').textContent = '🌠';
+  $('#toast').hidden = true;
+  $('#celebrate').hidden = false;
+  confetti();
+  starBurst();
+});
+$('#dreamUndoBtn').addEventListener('click', () => {
+  const d = state.dreams.find((x) => x.id === openDreamId);
+  if (!d) return;
+  const prev = { doneAt: d.doneAt, memory: d.memory };
+  d.done = false; d.doneAt = null;
+  save();
+  closeSheets();
+  render();
+  toast('Hayal listene geri döndü', () => { d.done = true; d.doneAt = prev.doneAt; d.memory = prev.memory; render(); });
+});
+$('#celebrateClose').addEventListener('click', () => { $('.celebrate-emoji').textContent = '🎉'; });
+
+function starBurst() {
+  const cx = innerWidth / 2, cy = innerHeight * 0.4;
+  ['⭐', '✨', '🌟', '💫'].forEach((e) => {
+    for (let i = 0; i < 4; i++) {
+      const s = document.createElement('span');
+      s.className = 'star-burst';
+      s.textContent = e;
+      const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 140;
+      s.style.left = `${cx}px`; s.style.top = `${cy}px`;
+      s.style.setProperty('--dx', `${Math.cos(a) * r}px`);
+      s.style.setProperty('--dy', `${Math.sin(a) * r}px`);
+      s.style.animationDelay = `${Math.random() * 0.25}s`;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1500);
+    }
+  });
+}
+
+// Form
+$('#dreamEmojiPick').innerHTML = DREAM_EMOJIS.map((e) => `<button type="button">${e}</button>`).join('');
+$('#dreamEmojiPick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) $('#dreamForm').emoji.value = b.textContent; });
+function addDreamStepRow(title, id = uid(), done = false) {
+  const row = document.createElement('div');
+  row.className = 'step-edit';
+  row.dataset.sid = id;
+  row.dataset.done = done ? '1' : '';
+  row.innerHTML = '<input maxlength="100"><button type="button" class="step-del" aria-label="Adımı sil">✕</button>';
+  row.querySelector('input').value = title;
+  row.querySelector('.step-del').onclick = () => row.remove();
+  $('#dreamStepsEdit').appendChild(row);
+}
+function addDreamStepFromInput() {
+  const v = $('#dreamStepNew').value.trim();
+  if (!v) return;
+  addDreamStepRow(v);
+  $('#dreamStepNew').value = '';
+}
+$('#dreamStepAdd').addEventListener('click', addDreamStepFromInput);
+$('#dreamStepNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addDreamStepFromInput(); } });
+$('#dreamStepsEdit').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+
+function openDreamForm(id) {
+  const f = $('#dreamForm');
+  const d = id ? state.dreams.find((x) => x.id === id) : null;
+  editingDream = d;
+  f.reset();
+  $('#dreamFormTitle').textContent = d ? 'Hayali düzenle' : 'Yeni hayal';
+  f.emoji.value = d?.emoji || '';
+  f.title.value = d?.title || '';
+  f.note.value = d?.note || '';
+  $('#dreamStepsEdit').innerHTML = '';
+  (d?.steps || []).forEach((x) => addDreamStepRow(x.title, x.id, x.done));
+  $('#dreamStepNew').value = '';
+  $('#dreamDelete').hidden = !d;
+  closeSheets();
+  openSheet('#dreamFormSheet');
+  if (!d) setTimeout(() => f.title.focus(), 250);
+}
+$('#dreamForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const title = f.title.value.trim();
+  if (!title) return;
+  addDreamStepFromInput();
+  const steps = $$('#dreamStepsEdit .step-edit').map((r) => ({ id: r.dataset.sid, title: r.querySelector('input').value.trim(), done: r.dataset.done === '1' })).filter((x) => x.title);
+  const data = { emoji: f.emoji.value.trim() || '🌠', title, note: f.note.value.trim(), steps };
+  if (editingDream) Object.assign(editingDream, data);
+  else {
+    state.dreams.push({ id: uid(), ...data, done: false, doneAt: null, memory: '', created: Date.now() });
+    bucketMode = 'open';
+    toast('Yeni hayal listende 🌠');
+  }
+  closeSheets();
+  render();
+});
+$('#dreamDelete').addEventListener('click', () => {
+  const d = editingDream;
+  closeSheets();
+  if (!d) return;
+  const i = state.dreams.indexOf(d);
+  state.dreams.splice(i, 1);
+  render();
+  toast('Hayal silindi', () => { state.dreams.splice(i, 0, d); render(); });
+});
+$('#dreamEditBtn').addEventListener('click', () => openDreamForm(openDreamId));
+
+$('#bucketGrid').addEventListener('click', (e) => {
+  const add = e.target.closest('[data-dream-add]');
+  if (add) return openDreamForm();
+  const b = e.target.closest('[data-dream]');
+  if (b) { haptic(); openDream(b.dataset.dream); }
+});
+$('#bucketMode').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  bucketMode = b.dataset.v;
+  renderBucket();
+});
+
 // ---------- Başlat ----------
 applyTheme();
+seedDreams();
 const movedAtStart = carryOver();
 setView('today');
 if (movedAtStart) toast(`Yetişmeyen ${movedAtStart} görev bugüne taşındı, sorun değil 🌿`);

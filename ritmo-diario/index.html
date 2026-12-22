@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
   <link rel="icon" type="image/png" href="icons/icon-192.png?v=1">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -131,6 +131,25 @@
       <h3 class="section-title">Rutinlerin bu hafta</h3>
       <div class="card list" id="habitGrid"></div>
     </section>
+    <!-- BUCKET LIST -->
+    <section class="view" data-view="bucket" hidden>
+      <div class="bucket-hero">
+        <div class="stars" aria-hidden="true"></div>
+        <div class="bh-content">
+          <span class="bh-label">✨ Hayallerimin listesi</span>
+          <strong id="bucketCount">0 hayal</strong>
+          <span id="bucketSub"></span>
+          <div class="bh-bar"><i id="bucketBar"></i></div>
+        </div>
+        <div class="bh-orb" aria-hidden="true">🌠</div>
+      </div>
+      <div class="seg mode" id="bucketMode">
+        <button type="button" data-v="open" class="active">🌠 Hayallerim</button>
+        <button type="button" data-v="done">🏆 Gerçekleşenler</button>
+      </div>
+      <div class="bucket-grid" id="bucketGrid"></div>
+      <div class="empty card" id="bucketEmpty" hidden></div>
+    </section>
   </main>
 
   <button id="fab" class="fab" aria-label="Ekle">+</button>
@@ -139,8 +158,65 @@
     <button data-tab="today" class="active"><span>☀️</span>Bugün</button>
     <button data-tab="tasks"><span>✅</span>Görevler</button>
     <button data-tab="routines"><span>🔁</span>Rutinler</button>
+    <button data-tab="bucket"><span>🌠</span>Bucket List</button>
     <button data-tab="week"><span>📊</span>Hafta</button>
   </nav>
+
+  <!-- HAYAL DETAYI -->
+  <div class="sheet-backdrop" id="dreamSheet" hidden>
+    <div class="sheet dream-sheet">
+      <div class="dream-top" id="dreamTop">
+        <button type="button" class="dream-x" data-close aria-label="Kapat">✕</button>
+        <div class="dream-emoji" id="dreamEmoji"></div>
+        <strong id="dreamTitle"></strong>
+        <span id="dreamBadge" class="dream-badge" hidden></span>
+      </div>
+      <div class="dream-body">
+        <p class="dream-note" id="dreamNote" hidden></p>
+        <div id="dreamMemory" class="card memory" hidden></div>
+        <div id="dreamStepsBox" hidden>
+          <span class="field-label">Adımlar <small id="dreamStepsCount"></small></span>
+          <div class="card list" id="dreamSteps"></div>
+        </div>
+        <div id="fulfillBox" hidden>
+          <span class="field-label">Ne zaman gerçekleşti?</span>
+          <div class="group"><input type="date" id="fulfillDate"></div>
+          <span class="field-label">Anı notu</span>
+          <div class="group"><textarea id="fulfillMemory" rows="3" maxlength="600" placeholder="Nasıl hissettin, kimlerleydin, en çok neyi unutmayacaksın?"></textarea></div>
+          <button type="button" class="btn gold full" id="fulfillSave">🎉 Kaydet ve kutla</button>
+        </div>
+        <button type="button" class="btn gold full" id="fulfillBtn">✨ Gerçekleştirdim!</button>
+        <div class="row-btns">
+          <button type="button" class="btn" id="dreamEditBtn">Düzenle</button>
+          <button type="button" class="btn" id="dreamUndoBtn" hidden>Henüz gerçekleşmedi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAYAL FORMU -->
+  <div class="sheet-backdrop" id="dreamFormSheet" hidden>
+    <form class="sheet" id="dreamForm" autocomplete="off">
+      <div class="sheet-head">
+        <button type="button" class="link" data-close>Vazgeç</button>
+        <strong id="dreamFormTitle">Yeni hayal</strong>
+        <button type="submit" class="link bold">Kaydet</button>
+      </div>
+      <div class="group row">
+        <input name="emoji" class="emoji-input" maxlength="4" placeholder="🌠">
+        <input name="title" placeholder="Örn. Kuzey ışıklarını görmek" required maxlength="100">
+      </div>
+      <div class="emoji-pick" id="dreamEmojiPick"></div>
+      <div class="group"><textarea name="note" rows="2" maxlength="400" placeholder="Neden istiyorum? (isteğe bağlı)"></textarea></div>
+      <span class="field-label">Adımlar</span>
+      <div class="group" id="dreamStepsEdit"></div>
+      <div class="group row step-add">
+        <input id="dreamStepNew" placeholder="Örn. Vize başvurusu" maxlength="100" enterkeyhint="done">
+        <button type="button" class="link bold" id="dreamStepAdd">Ekle</button>
+      </div>
+      <button type="button" class="btn danger full" id="dreamDelete" hidden>Hayali sil</button>
+    </form>
+  </div>
 
   <!-- GÖREV FORMU -->
   <div class="sheet-backdrop" id="taskSheet" hidden>
@@ -263,6 +339,6 @@
   </div>
   <label class="haptic" aria-hidden="true"><input type="checkbox" switch id="hapticInput"></label>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
