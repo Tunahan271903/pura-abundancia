@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
   <link rel="icon" type="image/png" href="icons/icon-192.png?v=1">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -113,6 +113,27 @@
 
     <!-- HAFTA -->
     <section class="view" data-view="week" hidden>
+      <div class="seg mode" id="statsMode">
+        <button type="button" data-v="week" class="active">📊 Hafta</button>
+        <button type="button" data-v="year">🗓️ Yıl</button>
+      </div>
+      <div id="yearPane" hidden>
+        <div class="week-nav">
+          <button class="icon-btn" data-year="-1" aria-label="Önceki yıl">‹</button>
+          <strong id="yearLabel"></strong>
+          <button class="icon-btn" data-year="1" aria-label="Sonraki yıl">›</button>
+        </div>
+        <div class="stats">
+          <div class="card stat"><span class="label">Tam tamamlanan gün</span><strong id="yFull">0</strong></div>
+          <div class="card stat"><span class="label">Aktif gün</span><strong id="yActive">0</strong></div>
+          <div class="card stat"><span class="label">Yıllık ortalama</span><strong id="yAvg">0%</strong></div>
+          <div class="card stat"><span class="label">En iyi ay</span><strong id="yBest">–</strong></div>
+        </div>
+        <div class="year-grid" id="yearGrid"></div>
+        <div class="legend"><span>Az</span><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>Tam</span></div>
+        <p class="hint pad" id="yearNote"></p>
+      </div>
+      <div id="weekPane">
       <div class="week-nav">
         <button class="icon-btn" data-week="-1" aria-label="Önceki hafta">‹</button>
         <strong id="weekLabel"></strong>
@@ -130,6 +151,7 @@
       <div class="card" id="weekNote"></div>
       <h3 class="section-title">Rutinlerin bu hafta</h3>
       <div class="card list" id="habitGrid"></div>
+      </div>
     </section>
     <!-- BUCKET LIST -->
     <section class="view" data-view="bucket" hidden>
@@ -339,6 +361,6 @@
   </div>
   <label class="haptic" aria-hidden="true"><input type="checkbox" switch id="hapticInput"></label>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

@@ -149,6 +149,8 @@ let taskCat = 'all';
 let taskMode = 'plan';
 const expanded = new Set();
 let weekOffset = 0;
+let statsMode = 'week';
+let yearShown = new Date().getFullYear();
 let quoteShift = 0;
 
 const TITLES = { today: 'Bugün', tasks: 'Görevler', routines: 'Rutinler', week: 'Hafta', bucket: 'Bucket List' };
@@ -167,7 +169,7 @@ function render() {
   if (view === 'today') renderToday();
   if (view === 'tasks') renderTasks();
   if (view === 'routines') renderRoutines();
-  if (view === 'week') renderWeek();
+  if (view === 'week') (statsMode === 'year' ? renderYear() : renderWeek());
   if (view === 'bucket') renderBucket();
   save();
 }
@@ -1079,6 +1081,91 @@ $('#bucketMode').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   bucketMode = b.dataset.v;
   renderBucket();
+});
+
+// ---------- Yıllık takvim ----------
+function dayPct(d) {
+  const e = state.log[d];
+  if (!e) return null;
+  const total = (e.rt || 0) + (e.tt || 0);
+  if (!total) return null;
+  return Math.round((((e.rd || 0) + (e.td || 0)) / total) * 100);
+}
+function level(p) {
+  if (p === null || p === 0) return 0;
+  if (p >= 100) return 4;
+  if (p >= 67) return 3;
+  if (p >= 34) return 2;
+  return 1;
+}
+
+function renderYear() {
+  const t = today();
+  snapshot(t);
+  const y = yearShown;
+  const nowY = new Date().getFullYear();
+  $('#yearLabel').textContent = String(y);
+  $$('[data-year="1"]').forEach((b) => { b.style.visibility = y >= nowY ? 'hidden' : ''; });
+  let full = 0, active = 0, sum = 0;
+  let best = null;
+  let html = '';
+  for (let m = 0; m < 12; m++) {
+    const first = new Date(y, m, 1);
+    const days = new Date(y, m + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7; // Pazartesi başlangıç
+    let mSum = 0, mCnt = 0, mFull = 0;
+    let cells = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa'].map((w) => `<span class="wd">${w}</span>`).join('');
+    cells += '<span class="yd blank"></span>'.repeat(lead);
+    for (let d = 1; d <= days; d++) {
+      const key = `${y}-${pad(m + 1)}-${pad(d)}`;
+      const fut = key > t;
+      const p = fut ? null : dayPct(key);
+      if (p !== null) { active++; sum += p; mSum += p; mCnt++; if (p >= 100) { full++; mFull++; } }
+      cells += `<button class="yd lv${level(p)} ${key === t ? 'today' : ''} ${fut ? 'fut' : ''}" data-yday="${key}" aria-label="${d} ${MONTHS[m]}"></button>`;
+    }
+    const mAvg = mCnt ? Math.round(mSum / mCnt) : null;
+    if (mAvg !== null && (!best || mAvg > best.avg)) best = { m, avg: mAvg };
+    const isFuture = new Date(y, m, 1) > new Date();
+    const isCur = y === nowY && m === new Date().getMonth();
+    html += `<div class="ymonth ${isFuture ? 'future' : ''} ${isCur ? 'current' : ''}" style="animation-delay:${m * 45}ms">
+      <div class="ymonth-head"><strong>${MONTHS[m]}</strong><span>${mFull ? `🔥 ${mFull}` : mAvg !== null ? `${mAvg}%` : ''}</span></div>
+      <div class="ydays">${cells}</div></div>`;
+  }
+  $('#yearGrid').innerHTML = html;
+  $('#yFull').textContent = `${full} 🌟`;
+  $('#yActive').textContent = active;
+  $('#yAvg').textContent = `${active ? Math.round(sum / active) : 0}%`;
+  $('#yBest').textContent = best ? MONTHS[best.m] : '–';
+  $('#yearNote').textContent = !active
+    ? 'Bu yıl için henüz kayıt yok. Tamamladığın her gün burada bir renk olacak 🌱'
+    : full
+      ? `Bu yıl ${full} günü eksiksiz tamamladın. Her renkli kare, kendine verdiğin bir sözün izi ✨`
+      : 'Her renkli kare, ritmine bir adım daha yaklaştığın bir gün. Takvim doldukça yılın parlayacak ✨';
+}
+
+$('#statsMode').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  statsMode = b.dataset.v;
+  $('#yearPane').hidden = statsMode !== 'year';
+  $('#weekPane').hidden = statsMode === 'year';
+  render();
+});
+$('#yearPane').addEventListener('click', (e) => {
+  const nav = e.target.closest('[data-year]');
+  if (nav) {
+    yearShown = Math.min(new Date().getFullYear(), yearShown + Number(nav.dataset.year));
+    renderYear();
+    return;
+  }
+  const c = e.target.closest('[data-yday]');
+  if (!c || c.classList.contains('fut')) return;
+  const key = c.dataset.yday;
+  const e2 = state.log[key];
+  const p = dayPct(key);
+  const d = parse(key);
+  const label = `${d.getDate()} ${MONTHS[d.getMonth()]} ${DAY_LONG[d.getDay()]}`;
+  if (p === null) toast(`${label}: kayıt yok`);
+  else toast(`${label}: ${(e2.rd || 0) + (e2.td || 0)}/${(e2.rt || 0) + (e2.tt || 0)} tamam · %${p}${p === 100 ? ' 🌟' : ''}`);
 });
 
 // ---------- Başlat ----------

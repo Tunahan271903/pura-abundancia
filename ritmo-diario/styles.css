@@ -303,3 +303,30 @@ main { padding: 6px 16px; max-width: 640px; margin: 0 auto; }
 @keyframes burst { from { transform: translate(0,0) scale(.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(160deg); opacity: 0; } }
 .dream .d-title, .dream .d-date, .dream .d-steps { display: block; }
 .dream .d-date { margin-top: 4px; }
+
+/* ---------- Yıllık takvim ---------- */
+.year-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 12px 0; }
+@media (min-width: 520px) { .year-grid { grid-template-columns: repeat(3, 1fr); } }
+.ymonth { background: var(--card); border-radius: 16px; padding: 12px 10px 10px; box-shadow: var(--shadow); opacity: 0; transform: translateY(10px); animation: dreamIn .5s cubic-bezier(.2,.9,.3,1.1) forwards; }
+.ymonth.future { opacity: .55 !important; animation: none; transform: none; }
+.ymonth-head { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 8px; }
+.ymonth-head strong { font-size: 14px; }
+.ymonth-head span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.ymonth.current .ymonth-head strong { color: var(--accent); }
+.ydays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.ydays .wd { font-size: 9px; color: var(--muted); text-align: center; font-weight: 700; padding-bottom: 2px; }
+.yd { aspect-ratio: 1; border-radius: 4px; border: 0; padding: 0; background: var(--field); cursor: pointer; }
+.yd.blank { background: transparent; cursor: default; }
+.yd.lv1 { background: rgba(255,154,90,.35); }
+.yd.lv2 { background: rgba(255,94,126,.55); }
+.yd.lv3 { background: rgba(160,80,240,.75); }
+.yd.lv4 { background: var(--grad); box-shadow: 0 0 6px rgba(255, 94, 126, .55); }
+.yd.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.yd.fut { opacity: .45; cursor: default; }
+.legend { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: var(--muted); margin: 4px 0; }
+.legend i { width: 14px; height: 14px; border-radius: 4px; background: var(--field); display: inline-block; }
+.legend i.lv1 { background: rgba(255,154,90,.35); }
+.legend i.lv2 { background: rgba(255,94,126,.55); }
+.legend i.lv3 { background: rgba(160,80,240,.75); }
+.legend i.lv4 { background: var(--grad); }
+:root[data-theme="dark"] .yd.lv1, :root[data-theme="dark"] .legend i.lv1 { background: rgba(255,154,90,.6); }
