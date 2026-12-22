@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
   <link rel="icon" type="image/png" href="icons/icon-192.png?v=1">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <header>
@@ -28,7 +28,7 @@
       <button data-v="hepsi">Hepsi <span id="nHepsi"></span></button>
     </div>
     <div class="filtreSatir"><label class="sirala">Sırala <select id="sirala"><option value="ad">Ada göre</option><option value="kisa">En kısa</option><option value="uzun">En uzun</option><option value="puan">En yüksek puan</option><option value="yeni">En yeni</option><option value="eski">En eski</option><option value="son">Son eklediğim</option></select></label><button id="filtreAc" aria-expanded="false" aria-controls="filtrePanel">Filtrele</button><button id="filtreTemizle" class="yazi" hidden>Temizle</button></div>
-    <div id="filtrePanel" hidden><h2>Tür</h2><div id="turler" class="cipler"></div><h2>Dil</h2><div id="diller" class="cipler"></div></div>
+    <div id="filtrePanel" hidden><h2>Nereden izlenir</h2><div id="platformlar" class="cipler"></div><h2>Tür</h2><div id="turler" class="cipler"></div><h2>Dil</h2><div id="diller" class="cipler"></div></div>
     <button id="netlestir" hidden><b><span id="netlestirSayi"></span> ad birden fazla yapıma uyuyor</b><span>Hangisini kastettiğini seç, listene eklensin.</span></button>
     <ul id="liste"></ul>
     <p id="bos" hidden></p>
@@ -56,6 +56,7 @@
       <div class="iki filmde"><label>Süre, dakika<input name="sure" inputmode="numeric" autocomplete="off"></label><label>Seri adı<input name="seri" list="seriler" autocomplete="off"></label></div>
       <div class="iki dizide"><label>Sezon sayısı<input name="tSezon" inputmode="numeric" autocomplete="off"></label><label>Bölüm sayısı<input name="tBolum" inputmode="numeric" autocomplete="off"></label></div>
       <datalist id="seriler"></datalist>
+      <div role="group" aria-labelledby="fpBaslik"><p id="fpBaslik" class="etiket">Nereden izlenir</p><div id="formPlatformlar" class="cipler"></div></div>
       <label class="onay"><span>İzledim</span><input type="checkbox" name="izlendi"></label>
       <button type="button" id="sil" class="genis tehlike">Listeden sil</button>
     </form>
@@ -66,6 +67,13 @@
     <div class="sayac"><span>Sezon</span><button data-alan="sezon" data-adim="-1" aria-label="Sezonu azalt">&minus;</button><output id="ySezon"></output><button data-alan="sezon" data-adim="1" aria-label="Sezonu artır">+</button></div>
     <div class="sayac"><span>Bölüm</span><button data-alan="bolum" data-adim="-1" aria-label="Bölümü azalt">&minus;</button><output id="yBolum"></output><button data-alan="bolum" data-adim="1" aria-label="Bölümü artır">+</button></div>
     <button id="yerSil" class="genis">Kaldığım yeri sil</button>
+  </dialog>
+
+  <dialog id="platformPencere" aria-labelledby="platformBaslik">
+    <div class="ust"><span></span><h2 id="platformBaslik"></h2><button class="yazi kalin" data-kapat>Tamam</button></div>
+    <p class="etiket">Nereden izleyebileceğini işaretle, birden fazla olabilir.</p>
+    <div id="platformSec" class="cipler"></div>
+    <form id="baskaForm" class="anahtar"><input id="baskaPlatform" aria-label="Başka platform" placeholder="Başka platform yaz" autocomplete="off" maxlength="30"><button>Ekle</button></form>
   </dialog>
 
   <dialog id="netPencere" aria-labelledby="netBaslik">
@@ -87,9 +95,9 @@
   </dialog>
 
   <div id="toast" role="status" hidden></div>
-  <script src="katalog.js?v=2"></script>
-  <script src="bilgiler.js?v=2"></script>
-  <script src="internet.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="katalog.js?v=3"></script>
+  <script src="bilgiler.js?v=3"></script>
+  <script src="internet.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

@@ -9,10 +9,12 @@ const sade = (s) => String(s ?? '').toLocaleLowerCase('tr').normalize('NFD').rep
 const yeniId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // İnternetten gelen ek bilgiler. sezon ve bolum kalınan yer, tSezon ve tBolum dizinin toplamıdır.
-const EK = { imdbId: '', maze: '', tSezon: '', tBolum: '', bSure: '', denendi: '', guncel: '' };
+const EK = { imdbId: '', maze: '', tSezon: '', tBolum: '', bSure: '', denendi: '', guncel: '', platform: [] };
+const PLATFORMLAR = ['Netflix', 'Prime Video', 'Disney+', 'HBO Max', 'Apple TV', 'TOD', 'GAİN', 'Exxen', 'tabii', 'TV+', 'MUBI', 'YouTube'];
+const ISARETSIZ = 'İşaretlenmemiş';
 function kayit(tip, [ad, diger, yil, tur, dil, izlendi, seri]) {
   // Kimlik sabit: IMDb puanı ve süre (bilgiler.js) bu kimlikle eşleşir.
-  return { id: `${tip}:${ad}:${yil}`, tip, ad, diger: diger || '', yil: yil || '', tur: tur || '', dil: dil || '', izlendi: !!izlendi, izlenme: '', seri: seri || '', imdb: '', sure: '', sirada: false, sezon: 0, bolum: 0, ...EK };
+  return { id: `${tip}:${ad}:${yil}`, tip, ad, diger: diger || '', yil: yil || '', tur: tur || '', dil: dil || '', izlendi: !!izlendi, izlenme: '', seri: seri || '', imdb: '', sure: '', sirada: false, sezon: 0, bolum: 0, ...EK, platform: [] };
 }
 const sayi = (x) => Math.max(0, Math.floor(Number(x)) || 0);
 const puanCevir = (x) => { const n = parseFloat(String(x ?? '').replace(',', '.')); return n >= 1 && n <= 10 ? Math.round(n * 10) / 10 : ''; };
@@ -44,7 +46,8 @@ function temizle(d) {
     yil: Number(i.yil) || '', tur: String(i.tur || ''), dil: String(i.dil || ''), izlendi: !!i.izlendi, seri: String(i.seri || ''),
     izlenme: /^\d{4}-\d\d-\d\d$/.test(i.izlenme) ? i.izlenme : '', imdb: puanCevir(i.imdb), sure: sayi(i.sure) || '', sirada: !!i.sirada && !i.izlendi,
     imdbId: /^tt\d+$/.test(i.imdbId) ? i.imdbId : '', maze: sayi(i.maze) || '', tSezon: sayi(i.tSezon) || '', tBolum: sayi(i.tBolum) || '', bSure: sayi(i.bSure) || '',
-    denendi: String(i.denendi || ''), guncel: String(i.guncel || ''), sezon: sayi(i.sezon), bolum: sayi(i.bolum),
+    denendi: String(i.denendi || ''), guncel: String(i.guncel || ''),
+    platform: Array.isArray(i.platform) ? [...new Set(i.platform.filter((x) => typeof x === 'string' && x.trim()))] : [], sezon: sayi(i.sezon), bolum: sayi(i.bolum),
   }));
   return { items, netlesen: Array.isArray(d.netlesen) ? d.netlesen.map(String) : [] };
 }
@@ -64,6 +67,7 @@ const durumlar = { tumu: 'hepsi', film: 'liste', dizi: 'liste' }; // her sekme k
 let arama = '';
 let turSecim = '';
 let dilSecim = '';
+let platformSecim = '';
 const SIRA_KEY = 'noche-de-cine:sira';
 let siralama = localStorage.getItem(SIRA_KEY) || 'ad';
 
@@ -83,7 +87,7 @@ function satir(i) {
   const meta = [sekme === 'tumu' ? (i.tip === 'film' ? 'Film' : 'Dizi') : '', i.yil, sure(i) ? `${sure(i)} dk` : '', i.tur, i.dil !== 'İngilizce' ? i.dil : ''].filter(Boolean).map(esc).join(', ');
   const p = puan(i), t = toplam(i), u = uzunluk(i);
   const boy = i.tip === 'dizi' && [t.sezon && `${t.sezon} sezon`, t.bolum && `${t.bolum} bölüm`, u && siralama.match(/kisa|uzun/) && `toplam ${Math.round(u / 60)} saat`].filter(Boolean).join(', ');
-  const yer = i.sezon || i.bolum ? `${i.sezon || 1}. sezon, ${i.bolum}. bölümde kaldım` : 'Kaldığım yeri yaz';
+  const yer = i.sezon || i.bolum ? `${i.sezon || 1}. sezon, ${i.bolum}. bölümde kaldım` : 'Kaldığım yer';
   return `<li class="bilet">
     <div class="govde">
       <button class="bilgi" data-duzenle="${esc(i.id)}">
@@ -93,6 +97,8 @@ function satir(i) {
         ${meta || p ? `<span class="meta">${meta}${p ? ` <b class="imdb">IMDb ${puanYaz(p)}</b>` : ''}</span>` : ''}
       </button>
       ${boyuEksik(i) && i.denendi ? `<button class="yer dolu" data-doldur="${esc(i.id)}">Bilgisi eksik, internetten seç</button>` : ''}
+      ${i.izlendi ? (i.platform.length ? `<span class="meta">${esc(i.platform.join(', '))}</span>` : '')
+    : `<button class="yer${i.platform.length ? ' dolu' : ''}" data-platform="${esc(i.id)}">${i.platform.length ? esc(i.platform.join(', ')) : 'Nereden izlenir'}</button>`}
       ${i.tip === 'dizi' && !i.izlendi ? `<button class="yer${i.sezon || i.bolum ? ' dolu' : ''}" data-yer="${esc(i.id)}">${yer}</button>` : ''}
     </div>
     ${i.izlendi ? '' : `<button class="yildiz${i.sirada ? ' on' : ''}" data-yildiz="${esc(i.id)}" aria-pressed="${i.sirada}" aria-label="${esc(i.ad)}: sıradakilere ${i.sirada ? 'ekli, çıkar' : 'ekle'}">${YILDIZ}</button>`}
@@ -119,6 +125,15 @@ function cipler(kutu, alan, secili) {
     .map(([ad, n]) => `<button data-v="${esc(ad)}" aria-pressed="${ad === secili}">${esc(ad)} <span>${n}</span></button>`).join('');
 }
 
+// Kullanıcının elle yazdığı platformlar da listede çıkar.
+const tumPlatformlar = () => [...new Set([...PLATFORMLAR, ...state.items.flatMap((i) => i.platform)])];
+function platformSuzgeci() {
+  const h = sekmedekiler();
+  const satirlar = tumPlatformlar().map((p) => [p, h.filter((i) => i.platform.includes(p)).length]).filter(([p, n]) => n || p === platformSecim);
+  satirlar.push([ISARETSIZ, h.filter((i) => !i.platform.length).length]);
+  $('#platformlar').innerHTML = satirlar.map(([p, n]) => `<button data-v="${esc(p)}" aria-pressed="${p === platformSecim}">${esc(p)} <span>${n}</span></button>`).join('');
+}
+
 function ciz() {
   const ist = sekme === 'istatistik';
   $('#baslik').textContent = { tumu: 'Noche de Cine', film: 'Filmler', dizi: 'Diziler', istatistik: 'İstatistikler' }[sekme];
@@ -129,6 +144,7 @@ function ciz() {
   const durum = durumlar[sekme];
   const q = sade(arama.trim());
   const havuz = sekmedekiler().filter((i) => (!turSecim || i.tur === turSecim) && (!dilSecim || i.dil === dilSecim)
+    && (!platformSecim || (platformSecim === ISARETSIZ ? !i.platform.length : i.platform.includes(platformSecim)))
     && (!q || [i.ad, i.diger, i.seri, i.tur, i.dil, i.yil].some((x) => sade(x).includes(q))));
   const izl = havuz.filter((i) => i.izlendi).length;
   $('#nListe').textContent = havuz.length - izl;
@@ -136,11 +152,11 @@ function ciz() {
   $('#nHepsi').textContent = havuz.length;
   $$('#durum button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === durum));
 
-  const secilen = [turSecim, dilSecim].filter(Boolean);
+  const secilen = [platformSecim, turSecim, dilSecim].filter(Boolean);
   $('#filtreAc').textContent = secilen.length ? `Filtre: ${secilen.join(', ')}` : 'Filtrele';
   $('#filtreAc').classList.toggle('dolu', secilen.length > 0);
   $('#filtreTemizle').hidden = !secilen.length;
-  if (!$('#filtrePanel').hidden) { cipler('#turler', 'tur', turSecim); cipler('#diller', 'dil', dilSecim); }
+  if (!$('#filtrePanel').hidden) { platformSuzgeci(); cipler('#turler', 'tur', turSecim); cipler('#diller', 'dil', dilSecim); }
 
   const gorunen = havuz.filter((i) => durum === 'hepsi' || (durum === 'izledim') === i.izlendi).sort(siralaSecimle);
   const sirada = gorunen.filter((i) => i.sirada);
@@ -172,6 +188,7 @@ $('#liste').addEventListener('click', (e) => {
     i.sirada = !i.sirada; kaydet(); ciz();
     toast(i.sirada ? `${i.ad} sıradakilere eklendi` : `${i.ad} sıradakilerden çıktı`);
   } else if (b.dataset.yer) yerAc(bul(b.dataset.yer));
+  else if (b.dataset.platform) platformAc(bul(b.dataset.platform));
   else if (b.dataset.doldur) { form(bul(b.dataset.doldur)); araZamanla(0); }
   else if (b.dataset.duzenle) form(bul(b.dataset.duzenle));
 });
@@ -186,7 +203,8 @@ $('#filtreAc').addEventListener('click', () => {
 });
 $('#turler').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { turSecim = turSecim === b.dataset.v ? '' : b.dataset.v; ciz(); } });
 $('#diller').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { dilSecim = dilSecim === b.dataset.v ? '' : b.dataset.v; ciz(); } });
-$('#filtreTemizle').addEventListener('click', () => { turSecim = dilSecim = ''; ciz(); });
+$('#platformlar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { platformSecim = platformSecim === b.dataset.v ? '' : b.dataset.v; ciz(); } });
+$('#filtreTemizle').addEventListener('click', () => { turSecim = dilSecim = platformSecim = ''; ciz(); });
 
 /* ---------- İstatistikler ---------- */
 function dagilim(baslik, alan, items) {
@@ -213,6 +231,7 @@ function istatistikCiz() {
 $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-kapat]')) d.close(); }));
 
 let duzenlenen = null;
+let formPlatform = [];
 let bekleyen = null; // netleştirmeden gelen elle ekleme
 function form(i, taslak = {}) {
   duzenlenen = i || null;
@@ -226,6 +245,7 @@ function form(i, taslak = {}) {
   f.elements.tSezon.value = i ? toplam(i).sezon : '';
   f.elements.tBolum.value = i ? toplam(i).bolum : '';
   secilen = null;
+  formPlatform = [...(v.platform || [])]; platformCiz('#formPlatformlar', formPlatform);
   $('#internet').hidden = !i;
   f.elements.tip.value = v.tip;
   $('#sonuclar').innerHTML = ''; aramaNo++; clearTimeout(aramaZaman);
@@ -274,7 +294,7 @@ $('#form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
   const d = { tip: f.tip.value, yil: Number(f.yil.value) || '', imdb: puanCevir(f.imdb.value), sure: f.tip.value === 'film' ? sayi(f.sure.value) || '' : '',
-    tSezon: f.tip.value === 'dizi' ? sayi(f.tSezon.value) || '' : '', tBolum: f.tip.value === 'dizi' ? sayi(f.tBolum.value) || '' : '', denendi: '' };
+    tSezon: f.tip.value === 'dizi' ? sayi(f.tSezon.value) || '' : '', tBolum: f.tip.value === 'dizi' ? sayi(f.tBolum.value) || '' : '', denendi: '', platform: formPlatform };
   if (secilen) for (const k of ['imdbId', 'maze', 'bSure']) d[k] = secilen[k] || '';
   for (const k of ['ad', 'diger', 'tur', 'dil', 'seri']) d[k] = f[k].value.trim();
   if (!d.ad) return f.ad.focus();
@@ -296,7 +316,7 @@ $('#form').addEventListener('submit', (e) => {
     state.items.push(i);
     if (bekleyen) state.netlesen.push(bekleyen);
     // Yeni kayıt hemen görünsün diye arama ve filtre temizlenir.
-    arama = turSecim = dilSecim = ''; $('#arama').value = '';
+    arama = turSecim = dilSecim = platformSecim = ''; $('#arama').value = '';
     if (sekme !== 'tumu') sekme = d.tip;
     if (durumlar[sekme] !== 'hepsi') durumlar[sekme] = i.izlendi ? 'izledim' : 'liste';
   }
@@ -308,6 +328,32 @@ $('#sil').addEventListener('click', () => {
   state.items.splice(yer, 1);
   kaydet(); $('#formPencere').close(); ciz();
   toast(`${i.ad} silindi`, () => { state.items.splice(yer, 0, i); kaydet(); ciz(); });
+});
+
+/* ---------- Nereden izlenir ---------- */
+function platformCiz(kutu, secili) {
+  $(kutu).innerHTML = [...new Set([...tumPlatformlar(), ...secili])].map((p) => `<button type="button" data-v="${esc(p)}" aria-pressed="${secili.includes(p)}">${esc(p)}</button>`).join('');
+}
+const degistir = (liste, p) => (liste.includes(p) ? liste.filter((x) => x !== p) : [...liste, p]);
+$('#formPlatformlar').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  formPlatform = degistir(formPlatform, b.dataset.v); platformCiz('#formPlatformlar', formPlatform);
+});
+let platformKaydi = null;
+function platformAc(i) {
+  platformKaydi = i;
+  $('#platformBaslik').textContent = i.ad;
+  $('#baskaPlatform').value = '';
+  platformCiz('#platformSec', i.platform); $('#platformPencere').showModal();
+}
+function platformYaz(liste) { platformKaydi.platform = liste; kaydet(); platformCiz('#platformSec', liste); ciz(); }
+$('#platformSec').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) platformYaz(degistir(platformKaydi.platform, b.dataset.v)); });
+$('#baskaForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const ad = $('#baskaPlatform').value.trim(); if (!ad) return;
+  const p = tumPlatformlar().find((x) => sade(x) === sade(ad)) || ad; // aynı platform iki farklı yazımla eklenmesin
+  if (!platformKaydi.platform.includes(p)) platformYaz([...platformKaydi.platform, p]);
+  $('#baskaPlatform').value = '';
 });
 
 /* ---------- Eksik bilgileri kendiliğinden doldurma ---------- */
