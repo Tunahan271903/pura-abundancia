@@ -81,7 +81,7 @@ function dayEntry(date) { return state.log[date] || { r: [] }; }
 function carryOver() {
   const t = today();
   let moved = 0;
-  state.tasks.forEach((k) => { if (!k.done && k.date < t) { k.date = t; k.carried = true; moved++; } });
+  state.tasks.forEach((k) => { if (!k.done && k.date && k.date < t) { k.date = t; k.carried = true; moved++; } });
   return moved;
 }
 
@@ -146,6 +146,7 @@ function toast(msg, undoFn) {
 // ---------- Görünümler ----------
 let view = 'today';
 let taskCat = 'all';
+let taskMode = 'plan';
 let weekOffset = 0;
 let quoteShift = 0;
 
@@ -191,10 +192,10 @@ function taskRow(t, opts = {}) {
   meta.push(`<span class="tag ${esc(t.cat)}">${CATS[t.cat] || ''} ${esc(t.cat)}</span>`);
   if (t.prio === 3) meta.push('<span class="tag prio">Öncelikli</span>');
   if (t.carried && !t.done && t.date === today()) meta.push('<span class="tag carry">Dünden kaldı</span>');
-  if (opts.showDate) meta.push(`<span>${esc(niceDate(t.date))}</span>`);
+  if (opts.showDate && t.date) meta.push(`<span>${esc(niceDate(t.date))}</span>`);
   if (t.note) meta.push(`<span>📝 ${esc(t.note.length > 40 ? t.note.slice(0, 40) + '…' : t.note)}</span>`);
   return `<div class="item-wrap" data-task="${t.id}">
-    <div class="swipe-bg"><span class="left">${t.done ? '' : 'Yarına ⏭'}</span><span class="right">Sil 🗑</span></div>
+    <div class="swipe-bg"><span class="left ${t.date ? '' : 'today-bg'}">${t.done ? '' : (t.date ? 'Yarına ⏭' : 'Bugüne al ☀️')}</span><span class="right">Sil 🗑</span></div>
     <div class="item ${t.done ? 'done' : ''}">
       <button class="check ${t.done ? 'on' : ''} ${t.prio === 3 && !t.done ? 'p3' : ''}" data-toggle-task="${t.id}" aria-label="Tamamla">${CHECK_SVG}</button>
       <div class="body" data-edit-task="${t.id}"><span class="title">${esc(t.title)}</span><div class="meta">${meta.join('')}</div></div>
@@ -255,16 +256,25 @@ function renderToday() {
   $('#todayTasks').innerHTML = ts.length
     ? `<h3 class="section-title">✅ Bugünün görevleri<small class="slot-progress">${ts.length - open}/${ts.length}</small></h3><div class="card list">${ts.map((x) => taskRow(x)).join('')}</div>`
     : (rs.length ? '<h3 class="section-title">✅ Bugünün görevleri</h3><div class="card"><span class="hint">Bugün için görev yok. Aklına bir şey gelirse + ile ekle.</span></div>' : '');
-  $('#todayEmpty').hidden = !!(rs.length || ts.length);
+  const free = state.tasks.filter((x) => !x.date && !x.done);
+  $('#todayAnytime').innerHTML = free.length
+    ? `<h3 class="section-title">🕊️ Müsait olunca<small class="slot-progress">yüzdeye dahil değil</small></h3>
+       <button class="card anytime-card" data-goto-anytime="1"><span class="ac-icon">🕊️</span>
+       <span class="ac-body"><strong>${free.length} iş uygun anını bekliyor</strong><span class="hint">${esc(free.slice(0, 2).map((x) => x.title).join(' · '))}${free.length > 2 ? ' …' : ''}</span></span><span class="chev">›</span></button>`
+    : '';
+  $('#todayEmpty').hidden = !!(rs.length || ts.length || free.length);
   bindSwipes($('#todayTasks'));
 }
 
 function renderTasks() {
   const t = today();
   const tm = addDays(t, 1);
-  const list = state.tasks.filter((x) => taskCat === 'all' || x.cat === taskCat);
+  $$('#taskMode button').forEach((b) => b.classList.toggle('active', b.dataset.v === taskMode));
+  $('#anytimeHint').hidden = taskMode !== 'anytime';
+  const anytime = taskMode === 'anytime';
+  const list = state.tasks.filter((x) => (anytime ? !x.date : !!x.date) && (taskCat === 'all' || x.cat === taskCat));
   const openT = list.filter((x) => !x.done);
-  const groups = [
+  const groups = anytime ? [['Yapılacaklar', openT]] : [
     ['Bugün', openT.filter((x) => x.date <= t)],
     ['Yarın', openT.filter((x) => x.date === tm)],
     ['Daha sonra', openT.filter((x) => x.date > tm).sort((a, b) => a.date.localeCompare(b.date))],
@@ -282,9 +292,12 @@ function renderTasks() {
   }
   $('#taskList').innerHTML = html;
   $('#tasksEmpty').hidden = list.length > 0;
+  $('#tasksEmpty').innerHTML = anytime
+    ? '<div class="empty-icon">🕊️</div><strong>Acelesi olmayan işler</strong><p class="hint">Bir gün yapmak istediğin ama tarihi olmayan şeyleri buraya yaz. Müsait olduğunda yap ve işaretle; günlük yüzdeni etkilemez.</p>'
+    : '<div class="empty-icon">📝</div><strong>Liste tertemiz</strong><p class="hint">Aklındakini buraya bırak, zihnin hafiflesin. Sağ alttaki + ile ekleyebilirsin.</p>';
   const cd = $('#clearDone');
   if (cd) cd.onclick = () => {
-    const removed = state.tasks.filter((x) => x.done && (taskCat === 'all' || x.cat === taskCat));
+    const removed = list.filter((x) => x.done);
     state.tasks = state.tasks.filter((x) => !removed.includes(x));
     render();
     toast(`${removed.length} tamamlanan görev temizlendi`, () => { state.tasks.push(...removed); render(); });
@@ -415,7 +428,7 @@ function toggleTask(id, btn) {
   const before = new Set(dayEntry(today()).r);
   k.done = !k.done;
   k.doneAt = k.done ? Date.now() : null;
-  if (k.done) { haptic(); if (k.date > today()) k.date = today(); }
+  if (k.done) { haptic(); if (k.date && k.date > today()) k.date = today(); if (!k.date) setTimeout(() => toast('Bir işi daha hallettin, eline sağlık ✨'), 400); }
   animateCheck(btn, k.done, () => { render(); if (k.done) checkCelebrations(before); });
 }
 
@@ -433,6 +446,12 @@ function postponeTask(id) {
   const k = state.tasks.find((x) => x.id === id);
   if (!k || k.done) return render();
   const prev = k.date;
+  if (!k.date) {
+    k.date = today(); k.carried = false;
+    render();
+    toast('Bugünün listesine alındı ☀️', () => { k.date = null; render(); });
+    return;
+  }
   k.date = addDays(k.date < today() ? today() : k.date, 1);
   k.carried = false;
   render();
@@ -518,10 +537,11 @@ function openTaskForm(id) {
   f.title.value = k?.title || '';
   f.note.value = k?.note || '';
   segSet('#catSeg', k?.cat || (taskCat !== 'all' ? taskCat : 'Kişisel'));
+  const freeMode = k ? !k.date : (view === 'tasks' && taskMode === 'anytime');
   segSet('#prioSeg', k?.prio || 2);
   const t = today();
   const date = k?.date || t;
-  const mode = date === t ? 'today' : date === addDays(t, 1) ? 'tomorrow' : 'pick';
+  const mode = freeMode ? 'anytime' : date === t ? 'today' : date === addDays(t, 1) ? 'tomorrow' : 'pick';
   segSet('#dateSeg', mode);
   $('#datePickWrap').hidden = mode !== 'pick';
   f.date.value = date;
@@ -536,15 +556,15 @@ $('#taskForm').addEventListener('submit', (e) => {
   if (!title) return;
   const mode = segGet('#dateSeg');
   const t = today();
-  let date = mode === 'tomorrow' ? addDays(t, 1) : mode === 'pick' ? (f.date.value || t) : t;
-  if (date < t) date = t;
+  let date = mode === 'anytime' ? null : mode === 'tomorrow' ? addDays(t, 1) : mode === 'pick' ? (f.date.value || t) : t;
+  if (date && date < t) date = t;
   const data = { title, note: f.note.value.trim(), cat: segGet('#catSeg') || 'Kişisel', prio: Number(segGet('#prioSeg') || 2), date };
   if (editingTask) {
     if (editingTask.date !== date) editingTask.carried = false;
     Object.assign(editingTask, data);
   } else {
     state.tasks.push({ id: uid(), ...data, done: false, doneAt: null, created: Date.now(), carried: false });
-    toast(date === t ? 'Bugüne eklendi ✨' : `${niceDate(date)} için eklendi ✨`);
+    toast(!date ? 'Müsait olunca listesine eklendi 🕊️' : date === t ? 'Bugüne eklendi ✨' : `${niceDate(date)} için eklendi ✨`);
   }
   closeSheets();
   render();
@@ -670,6 +690,8 @@ $('#importInput').addEventListener('change', async (e) => {
 
 // ---------- Olaylar ----------
 document.addEventListener('click', (e) => {
+  const ga = e.target.closest('[data-goto-anytime]');
+  if (ga) { taskMode = 'anytime'; setView('tasks'); return; }
   const el = e.target.closest('[data-toggle-routine],[data-toggle-task],[data-edit-task],[data-edit-routine],[data-goto],[data-action],[data-close],[data-tab],[data-week]');
   if (!el) return;
   if (el.closest('.item-wrap')?.dataset.swiped) return;
@@ -687,6 +709,11 @@ document.addEventListener('click', (e) => {
 });
 $$('.sheet-backdrop').forEach((b) => b.addEventListener('click', (e) => { if (e.target === b) closeSheets(); }));
 $('#fab').addEventListener('click', () => (view === 'routines' ? openRoutineForm() : openTaskForm()));
+$('#taskMode').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  taskMode = b.dataset.v;
+  renderTasks();
+});
 $('#taskFilter').addEventListener('click', (e) => {
   const b = e.target.closest('.chip'); if (!b) return;
   taskCat = b.dataset.cat;

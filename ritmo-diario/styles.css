@@ -208,3 +208,11 @@ main { padding: 6px 16px; max-width: 640px; margin: 0 auto; }
 @keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .haptic { position: fixed; left: -100px; top: 0; opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.seg.mode { margin: 4px 0 6px; }
+.seg.mode button { padding: 9px 0; font-size: 14.5px; }
+.anytime-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; cursor: pointer; color: inherit; font: inherit; }
+.anytime-card .ac-icon { font-size: 24px; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(46,196,166,.18), rgba(91,140,255,.18)); flex: none; }
+.anytime-card .ac-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.anytime-card .ac-body strong { font-size: 16px; }
+.swipe-bg .left.today-bg { background: #34c759; }
