@@ -453,7 +453,9 @@ function temaUygula() {
   document.documentElement.dataset.color = renk;
   $$('#renkler button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === renk));
   document.documentElement.dataset.theme = koyu ? 'dark' : 'light';
-  $('#temaRengi').content = koyu ? '#10131a' : getComputedStyle(document.documentElement).getPropertyValue('--zemin').trim();
+  // Üst çubuk karışım (color-mix) ifadesini anlamayabilir, o yüzden hesaplanmış rengi rgb olarak veriyoruz.
+  const zemin = getComputedStyle(document.body).backgroundColor, sayilar = zemin.match(/[\d.]+/g).slice(0, 3).map(Number);
+  $('#temaRengi').content = `rgb(${sayilar.map((n) => Math.round(zemin.startsWith('color(') ? n * 255 : n)).join(', ')})`;
   $$('#tema button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === t));
 }
 koyuMu.addEventListener('change', temaUygula);
