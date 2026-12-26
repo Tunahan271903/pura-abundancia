@@ -330,3 +330,43 @@ main { padding: 6px 16px; max-width: 640px; margin: 0 auto; }
 .legend i.lv3 { background: rgba(160,80,240,.75); }
 .legend i.lv4 { background: var(--grad); }
 :root[data-theme="dark"] .yd.lv1, :root[data-theme="dark"] .legend i.lv1 { background: rgba(255,154,90,.6); }
+
+/* ---------- Renk temaları ---------- */
+:root { --g1: #ff9a5a; --g2: #ff5e7e; --g3: #7b5cff; --glow: 255,94,126; --grad: linear-gradient(135deg, var(--g1) 0%, var(--g2) 50%, var(--g3) 100%); }
+:root[data-color="klasik"] { --g1: #ff9a5a; --g2: #ff5e7e; --g3: #7b5cff; --accent: #7b5cff; --glow: 255,94,126; --bg: #f2f2f7; }
+:root[data-color="okyanus"] { --g1: #64d2ff; --g2: #0a84ff; --g3: #0a5fd1; --accent: #0a84ff; --glow: 10,132,255; --bg: #f0f4fa; }
+:root[data-color="portakal"] { --g1: #ffc56b; --g2: #ff8a1f; --g3: #e8620c; --accent: #f07a12; --glow: 255,138,31; --bg: #fdf5ec; }
+:root[data-color="suyesili"] { --g1: #7be0d4; --g2: #12b5a6; --g3: #0a8378; --accent: #0fa596; --glow: 18,181,166; --bg: #eef8f6; }
+:root[data-color="bereket"] { --g1: #c9a227; --g2: #3f9a62; --g3: #0f7a5c; --accent: #0f7a5c; --glow: 63,154,98; --bg: #f2f6f1; }
+:root[data-color="lavanta"] { --g1: #c9b8ff; --g2: #8b6cf0; --g3: #6544d6; --accent: #7c5ce8; --glow: 139,108,240; --bg: #f5f2fd; }
+:root[data-color="gul"] { --g1: #f4b6c2; --g2: #d9577a; --g3: #b8385e; --accent: #cf4a6f; --glow: 217,87,122; --bg: #fcf2f4; }
+:root[data-color="gunbatimi"] { --g1: #ffb35c; --g2: #f2643d; --g3: #b44fd1; --accent: #e8582f; --glow: 242,100,61; --bg: #fdf3ef; }
+:root[data-color="gece"] { --g1: #1fb6c9; --g2: #3a5bd9; --g3: #2a3f9e; --accent: #3a5bd9; --glow: 58,91,217; --bg: #f0f3fb; }
+
+:root[data-theme="dark"] { --bg: #000000; }
+:root[data-theme="dark"][data-color]:not([data-color="klasik"]) { --card: color-mix(in srgb, var(--accent) 8%, #1c1c1e); --field: color-mix(in srgb, var(--accent) 12%, #2c2c2e); }
+.quote { box-shadow: 0 8px 24px rgba(var(--glow), .28); }
+.fab { box-shadow: 0 10px 24px rgba(var(--glow), .42); }
+.bar-fill.full { box-shadow: 0 0 14px rgba(var(--glow), .5); }
+.yd.lv4 { box-shadow: 0 0 6px rgba(var(--glow), .55); }
+.streak-pill { background: color-mix(in srgb, var(--g2) 16%, transparent); color: color-mix(in srgb, var(--g2) 80%, #000); }
+:root[data-theme="dark"] .streak-pill { color: color-mix(in srgb, var(--g2) 70%, #fff); }
+.tag.carry, .tag.steps { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.yd.lv1, .legend i.lv1 { background: color-mix(in srgb, var(--g1) 45%, transparent); }
+.yd.lv2, .legend i.lv2 { background: color-mix(in srgb, var(--g2) 60%, transparent); }
+.yd.lv3, .legend i.lv3 { background: color-mix(in srgb, var(--g3) 80%, transparent); }
+:root[data-theme="dark"] .yd.lv1, :root[data-theme="dark"] .legend i.lv1 { background: color-mix(in srgb, var(--g1) 60%, transparent); }
+.theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.theme-chip { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 2px solid transparent; background: var(--card); cursor: pointer; font-size: 13px; font-weight: 600; transition: transform .15s, border-color .2s; }
+.theme-chip:active { transform: scale(.95); }
+.theme-chip.active { border-color: var(--accent); }
+.theme-chip .swatch { width: 36px; height: 36px; border-radius: 18px; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+.theme-chip.active .swatch { animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+
+/* Pencere açıkken arkadaki sayfa kaymasın */
+body.locked { position: fixed; left: 0; right: 0; overflow: hidden; }
+.sheet { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sheet-backdrop, .celebrate { overscroll-behavior: contain; }
+
+/* Çift dokunmayla yakınlaştırmayı kapat */
+html, body, button, a, input, select, textarea, label { touch-action: manipulation; }

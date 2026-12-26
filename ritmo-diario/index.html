@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Ritmo Diario</title>
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1">
   <link rel="icon" type="image/png" href="icons/icon-192.png?v=1">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -35,9 +35,9 @@
           <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
             <defs>
               <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#FF9A5A"/>
-                <stop offset="0.5" stop-color="#FF5E7E"/>
-                <stop offset="1" stop-color="#7B5CFF"/>
+                <stop offset="0" style="stop-color: var(--g1)"/>
+                <stop offset="0.5" style="stop-color: var(--g2)"/>
+                <stop offset="1" style="stop-color: var(--g3)"/>
               </linearGradient>
             </defs>
             <circle class="ring-bg" cx="60" cy="60" r="50"/>
@@ -340,6 +340,8 @@
         <button type="button" data-v="light">Açık</button>
         <button type="button" data-v="dark">Koyu</button>
       </div>
+      <span class="field-label">Renk teması</span>
+      <div class="theme-grid" id="colorGrid"></div>
       <span class="field-label">Yedek</span>
       <div class="card list flat">
         <button class="row-btn" id="exportBtn">⬇️ Yedeği indir (.json)</button>
@@ -361,6 +363,6 @@
   </div>
   <label class="haptic" aria-hidden="true"><input type="checkbox" switch id="hapticInput"></label>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -557,8 +557,25 @@ function bindSwipes(root) {
 }
 
 // ---------- Formlar ----------
-function openSheet(id) { $(id).hidden = false; }
-function closeSheets() { $$('.sheet-backdrop').forEach((s) => { s.hidden = true; }); }
+// Pencere açıkken arkadaki sayfa kaymasın (iOS Safari dahil)
+let lockedY = 0;
+function lockScroll() {
+  if (document.body.classList.contains('locked')) return;
+  lockedY = window.scrollY;
+  document.body.style.top = `-${lockedY}px`;
+  document.body.classList.add('locked');
+}
+function unlockScroll() {
+  if (!document.body.classList.contains('locked')) return;
+  if ($$('.sheet-backdrop:not([hidden])').length || !$('#celebrate').hidden) return;
+  document.body.classList.remove('locked');
+  document.body.style.top = '';
+  window.scrollTo(0, lockedY);
+}
+function openSheet(id) { lockScroll(); $(id).hidden = false; }
+function closeSheets() { $$('.sheet-backdrop').forEach((s) => { s.hidden = true; }); unlockScroll(); }
+new MutationObserver(() => { if ($('#celebrate').hidden) unlockScroll(); else lockScroll(); })
+  .observe(document.getElementById('celebrate'), { attributes: true, attributeFilter: ['hidden'] });
 function segSet(sel, v) { $$(`${sel} button`).forEach((b) => b.classList.toggle('active', b.dataset.v === String(v))); }
 function segGet(sel) { return $(`${sel} button.active`)?.dataset.v; }
 $$('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
@@ -1167,6 +1184,34 @@ $('#yearPane').addEventListener('click', (e) => {
   if (p === null) toast(`${label}: kayıt yok`);
   else toast(`${label}: ${(e2.rd || 0) + (e2.td || 0)}/${(e2.rt || 0) + (e2.tt || 0)} tamam · %${p}${p === 100 ? ' 🌟' : ''}`);
 });
+
+// ---------- Renk temaları ----------
+const COLOR_KEY = 'ritmo-diario:color';
+const COLOR_THEMES = [
+  { id: 'klasik', name: 'Klasik', colors: ['#ff9a5a', '#ff5e7e', '#7b5cff'] },
+  { id: 'okyanus', name: 'Okyanus', colors: ['#64d2ff', '#0a84ff', '#0a5fd1'] },
+  { id: 'portakal', name: 'Portakal', colors: ['#ffc56b', '#ff8a1f', '#e8620c'] },
+  { id: 'suyesili', name: 'Su yeşili', colors: ['#7be0d4', '#12b5a6', '#0a8378'] },
+  { id: 'bereket', name: 'Bereket', colors: ['#c9a227', '#3f9a62', '#0f7a5c'] },
+  { id: 'lavanta', name: 'Lavanta', colors: ['#c9b8ff', '#8b6cf0', '#6544d6'] },
+  { id: 'gul', name: 'Gül kurusu', colors: ['#f4b6c2', '#d9577a', '#b8385e'] },
+  { id: 'gunbatimi', name: 'Gün batımı', colors: ['#ffb35c', '#f2643d', '#b44fd1'] },
+  { id: 'gece', name: 'Gece mavisi', colors: ['#1fb6c9', '#3a5bd9', '#2a3f9e'] },
+];
+function applyColor() {
+  const c = localStorage.getItem(COLOR_KEY) || 'klasik';
+  document.documentElement.dataset.color = c;
+  $$('#colorGrid button').forEach((b) => b.classList.toggle('active', b.dataset.c === c));
+}
+$('#colorGrid').innerHTML = COLOR_THEMES.map((t) => `<button type="button" class="theme-chip" data-c="${t.id}"><span class="swatch" style="background:linear-gradient(135deg, ${t.colors.join(', ')})"></span><span>${t.name}</span></button>`).join('');
+$('#colorGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  localStorage.setItem(COLOR_KEY, b.dataset.c);
+  applyColor();
+  haptic();
+  render();
+});
+applyColor();
 
 // ---------- Başlat ----------
 applyTheme();
