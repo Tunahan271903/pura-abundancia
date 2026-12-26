@@ -1,4 +1,4 @@
-const CACHE = 'ritmo-diario-v6';
+const CACHE = 'ritmo-diario-v7';
 const ASSETS = [
   './',
   './index.html',
