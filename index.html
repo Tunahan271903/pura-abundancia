@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
   <header class="topbar">
@@ -150,6 +150,10 @@
         <ul class="kv" id="statKv"></ul>
         <p class="hint" id="rateHint"></p>
       </div>
+      <div class="card">
+        <h2>Renk teması</h2>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
       <div class="card data-card">
         <h2>Veri</h2>
         <div class="row-btns">
@@ -254,6 +258,9 @@
         <label>Not<input name="note" maxlength="80" placeholder="İsteğe bağlı"></label>
         <label>Az kullanıyorum<input name="unused" type="checkbox" class="switch"></label>
       </div>
+      <div id="subPayWrap" hidden>
+        <button type="button" class="btn-wide pay" id="subPayBtn"></button>
+      </div>
       <div id="subHistoryWrap" hidden>
         <h2 class="section-title">Ödeme geçmişi</h2>
         <ul id="subHistory" class="list"></ul>
@@ -270,6 +277,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

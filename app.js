@@ -216,7 +216,7 @@ function subRow(s, { withPaid = true, date = dueDate(s) } = {}) {
   const badge = el('span', 'badge ' + (days < 0 ? 'soon' : days <= 3 ? 'soon' : days <= 7 ? 'near' : 'far'),
     days < 0 ? `${-days} gün gecikti` : days === 0 ? 'Bugün' : days === 1 ? 'Yarın' : `${days} gün`);
   right.append(badge);
-  if (withPaid && days <= 7) {
+  if (withPaid && !paid) {
     right.append(el('br'));
     const b = el('button', 'paid-btn', 'Öde');
     b.addEventListener('click', (e) => { e.stopPropagation(); markPaid(s.id); });
@@ -224,6 +224,19 @@ function subRow(s, { withPaid = true, date = dueDate(s) } = {}) {
   }
   li.append(av, info, right);
   return li;
+}
+
+// Son ödemeyi geri al: kaydı sil, tarihi bir periyot geri al
+function undoPaid(id) {
+  const s = db.subs.find((x) => x.id === id);
+  if (!s) return;
+  const prev = iso(addPeriod(dueDate(s), s.period, -1));
+  const last = db.txs.filter((t) => t.subId === id && (t.dueFor ? t.dueFor >= prev : t.date >= prev))
+    .sort((a, b) => (b.dueFor || b.date).localeCompare(a.dueFor || a.date))[0];
+  if (!last) return;
+  db.txs = db.txs.filter((t) => t.id !== last.id);
+  s.nextDate = last.dueFor || prev;
+  save(); render();
 }
 
 // Bu dönemin (bir önceki ödeme gününden sonraki) ödemesi yapıldı mı?
@@ -574,6 +587,18 @@ function openSub(id = null) {
   if (s) ['name', 'category', 'amount', 'currency', 'period', 'nextDate', 'note'].forEach((k) => { f[k].value = s[k] ?? ''; });
   else { f.currency.value = currency; f.nextDate.value = iso(today()); }
   f.unused.checked = !!(s && s.unused);
+  // Pencereden de ödendi işaretleme / geri alma
+  $('#subPayWrap').hidden = !s;
+  if (s) {
+    const paid = isPaid(s);
+    const btn = $('#subPayBtn');
+    btn.textContent = paid ? '↩︎ Bu dönemin ödemesini geri al' : `✓ Ödedim (${dateFmt.format(dueDate(s))} ödemesi)`;
+    btn.classList.toggle('undo', paid);
+    btn.onclick = () => {
+      if (paid) undoPaid(s.id); else markPaid(s.id);
+      subSheet.close();
+    };
+  }
 
   const hist = s ? db.txs.filter((t) => t.subId === s.id).sort((a, b) => b.date.localeCompare(a.date)) : [];
   $('#subHistoryWrap').hidden = !s;
@@ -614,8 +639,26 @@ $('#subDelete').addEventListener('click', () => {
   save(); subSheet.close(); render();
 });
 
+// Pencere açıkken arkadaki sayfa kaymasın (iOS Safari dahil)
+let lockedY = 0;
+function lockScroll() {
+  if (document.body.classList.contains('locked')) return;
+  lockedY = window.scrollY;
+  document.body.style.top = `-${lockedY}px`;
+  document.body.classList.add('locked');
+}
+function unlockScroll() {
+  if (!document.body.classList.contains('locked') || $$('dialog[open]').length) return;
+  document.body.classList.remove('locked');
+  document.body.style.top = '';
+  window.scrollTo(0, lockedY);
+}
+const nativeShowModal = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function showModal() { lockScroll(); nativeShowModal.call(this); };
+
 // Ortak sheet davranışları
 $$('dialog.sheet').forEach((d) => {
+  d.addEventListener('close', unlockScroll);
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   $('[data-close]', d).addEventListener('click', () => d.close());
 });
@@ -773,6 +816,35 @@ $('#addBtn').addEventListener('click', () => {
   else openTx(null, view === 'cal' ? selDay : null);
 });
 $('#addSubBtn').addEventListener('click', () => openSub());
+
+/* ================= Renk temaları ================= */
+const COLOR_KEY = 'pura-abundancia:color';
+const COLOR_THEMES = [
+  { id: 'klasik', name: 'Klasik', colors: ['#0a84ff', '#0f7a5c'] },
+  { id: 'okyanus', name: 'Okyanus', colors: ['#0a84ff', '#64d2ff'] },
+  { id: 'portakal', name: 'Portakal', colors: ['#ff8a1f', '#ffc56b'] },
+  { id: 'suyesili', name: 'Su yeşili', colors: ['#12b5a6', '#7be0d4'] },
+  { id: 'bereket', name: 'Bereket', colors: ['#0f7a5c', '#c9a227'] },
+  { id: 'lavanta', name: 'Lavanta', colors: ['#8b6cf0', '#c9b8ff'] },
+  { id: 'gul', name: 'Gül kurusu', colors: ['#d9577a', '#f4b6c2'] },
+  { id: 'gunbatimi', name: 'Gün batımı', colors: ['#f2643d', '#b44fd1'] },
+  { id: 'gece', name: 'Gece mavisi', colors: ['#3a5bd9', '#1fb6c9'] },
+];
+function applyColor() {
+  const c = localStorage.getItem(COLOR_KEY) || 'klasik';
+  document.documentElement.dataset.color = c;
+  $$('#themeGrid button').forEach((b) => b.classList.toggle('active', b.dataset.c === c));
+}
+COLOR_THEMES.forEach((t) => {
+  const b = el('button', 'theme-chip');
+  b.dataset.c = t.id;
+  const sw = el('span', 'swatch');
+  sw.style.background = `linear-gradient(135deg, ${t.colors[0]}, ${t.colors[1]})`;
+  b.append(sw, el('span', '', t.name));
+  b.addEventListener('click', () => { localStorage.setItem(COLOR_KEY, t.id); applyColor(); });
+  $('#themeGrid').append(b);
+});
+applyColor();
 
 /* ================= Tema ================= */
 function applyTheme() {

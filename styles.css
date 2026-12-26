@@ -273,3 +273,36 @@ input.switch { flex: 0 0 auto; width: 22px; height: 22px; accent-color: var(--ok
 .wish-done summary { color: var(--muted); font-size: 14px; padding: 8px 4px; cursor: pointer; }
 .recap .sub-title { font-size: 14px; color: var(--muted); font-weight: 500; margin: 14px 0 2px; }
 .recap.year { background: linear-gradient(160deg, rgba(15,122,92,.10), rgba(201,162,39,.10)), var(--card); }
+
+/* ---------- v9: kaydırma kilidi, ödeme düğmesi, renk temaları ---------- */
+body.locked { position: fixed; left: 0; right: 0; overflow: hidden; }
+dialog { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.btn-wide.pay { color: var(--ok); font-weight: 600; margin: 0 0 20px; }
+.btn-wide.pay.undo { color: var(--muted); font-weight: 400; }
+
+.theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.theme-chip {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+  border: 2px solid transparent; background: var(--field); cursor: pointer; font-size: 15px; text-align: left;
+}
+.theme-chip.active { border-color: var(--accent); }
+.swatch { width: 26px; height: 26px; border-radius: 13px; flex-shrink: 0; }
+
+/* Tema değişkenleri: vurgu rengi, arka plan tonu, söz kartı */
+:root { --accent2: #64d2ff; --quote: linear-gradient(135deg, #0b5d46, #0f7a5c 60%, #c9a227); }
+:root[data-color="klasik"] { --accent: #0a84ff; --accent2: #64d2ff; }
+:root[data-color="okyanus"] { --accent: #0a84ff; --accent2: #64d2ff; --bg: #f0f4fa; --quote: linear-gradient(135deg, #0a5fd1, #0a84ff 55%, #64d2ff); }
+:root[data-color="portakal"] { --accent: #f07a12; --accent2: #ffc56b; --bg: #fdf5ec; --quote: linear-gradient(135deg, #e8620c, #ff8a1f 55%, #ffc56b); }
+:root[data-color="suyesili"] { --accent: #0fa596; --accent2: #7be0d4; --bg: #eef8f6; --quote: linear-gradient(135deg, #0a8378, #12b5a6 55%, #7be0d4); }
+:root[data-color="bereket"] { --accent: #0f7a5c; --accent2: #c9a227; --bg: #f2f6f1; --quote: linear-gradient(135deg, #0b5d46, #0f7a5c 60%, #c9a227); }
+:root[data-color="lavanta"] { --accent: #7c5ce8; --accent2: #c9b8ff; --bg: #f5f2fd; --quote: linear-gradient(135deg, #6544d6, #8b6cf0 55%, #c9b8ff); }
+:root[data-color="gul"] { --accent: #cf4a6f; --accent2: #f4b6c2; --bg: #fcf2f4; --quote: linear-gradient(135deg, #b8385e, #d9577a 55%, #f4b6c2); }
+:root[data-color="gunbatimi"] { --accent: #e8582f; --accent2: #b44fd1; --bg: #fdf3ef; --quote: linear-gradient(135deg, #f2643d, #e04a7a 50%, #b44fd1); }
+:root[data-color="gece"] { --accent: #3a5bd9; --accent2: #1fb6c9; --bg: #f0f3fb; --quote: linear-gradient(135deg, #2a3f9e, #3a5bd9 55%, #1fb6c9); }
+/* Koyu modda arka plan siyah kalır, kartlar hafif tonlanır */
+:root[data-theme="dark"] { --bg: #000000; }
+:root[data-theme="dark"][data-color]:not([data-color="klasik"]) { --card: color-mix(in srgb, var(--accent) 8%, #1c1c1e); --field: color-mix(in srgb, var(--accent) 10%, #2c2c2e); }
+.quote { background: var(--quote); }
+.fab { box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+.d.sub { background: var(--accent); }
+.wish-av { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
