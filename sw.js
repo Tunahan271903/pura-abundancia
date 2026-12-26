@@ -1,4 +1,4 @@
-const CACHE = 'pura-abundancia-v10';
+const CACHE = 'pura-abundancia-v11';
 const ASSETS = [
   './',
   './index.html',

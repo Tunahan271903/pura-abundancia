@@ -306,3 +306,6 @@ dialog { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .fab { box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 45%, transparent); }
 .d.sub { background: var(--accent); }
 .wish-av { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+
+/* Çift dokunmayla yakınlaştırmayı kapat */
+html, body, button, a, input, select, label, li { touch-action: manipulation; }
