@@ -1,4 +1,4 @@
-const CACHE = 'noche-de-cine-v3';
+const CACHE = 'noche-de-cine-v4';
 const ASSETS = [
   './',
   './index.html',

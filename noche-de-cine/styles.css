@@ -1,18 +1,20 @@
 :root { --zemin: #eceff4; --kart: #fff; --yazi: #14171f; --soluk: #5c6475; --cizgi: #d3d9e4; --alan: #dde2eb; --vurgu: #ffc83d; --vurgu-yazi: #14171f; --ikinci: #ffc83d; --koyu: #14171f; --tehlike: #c0262d; color-scheme: light; }
 :root[data-theme="dark"] { --zemin: #10131a; --kart: #1b202b; --yazi: #f1f3f8; --soluk: #9aa4b8; --cizgi: #343c4d; --alan: #262d3b; --tehlike: #ff7b7b; color-scheme: dark; }
 /* Renk temaları. vurgu: düğme ve işaretler, vurgu-yazi: onun üstündeki yazı, ikinci: yıldız ve koyu zemindeki bağlantı, koyu: siyah kutu ve bildirim. */
-:root[data-color="okyanus"] { --vurgu: #2f95ff; --vurgu-yazi: #0b1626; --ikinci: #7fd8ff; --koyu: #0c2f5c; --zemin: #edf3fa; --alan: #d9e5f3; --cizgi: #c9d9ec; }
-:root[data-color="portakal"] { --vurgu: #ff8a1f; --vurgu-yazi: #231204; --ikinci: #ffcf7a; --koyu: #5a2607; --zemin: #fdf4ea; --alan: #f6e4d0; --cizgi: #eed6bb; }
-:root[data-color="suyesili"] { --vurgu: #1fc0b0; --vurgu-yazi: #04211e; --ikinci: #94ebe0; --koyu: #07443f; --zemin: #ebf7f5; --alan: #d2ebe7; --cizgi: #bfe0db; }
-:root[data-color="bereket"] { --vurgu: #0f7a5c; --vurgu-yazi: #ffffff; --ikinci: #e3bd4a; --koyu: #0b3d2f; --zemin: #f1f6f0; --alan: #dce8dc; --cizgi: #cbdccd; }
-:root[data-color="lavanta"] { --vurgu: #a48bfa; --vurgu-yazi: #170f33; --ikinci: #dccfff; --koyu: #352668; --zemin: #f4f1fd; --alan: #e4ddf8; --cizgi: #d6ccf2; }
-:root[data-color="gul"] { --vurgu: #ef8aa3; --vurgu-yazi: #2c0c16; --ikinci: #ffc9d4; --koyu: #5e1c32; --zemin: #fcf1f3; --alan: #f5dde2; --cizgi: #edcbd3; }
-:root[data-color="gunbatimi"] { --vurgu: #f56b45; --vurgu-yazi: #260a03; --ikinci: #f0a6ff; --koyu: #4e1c54; --zemin: #fdf2ee; --alan: #f7dfd8; --cizgi: #efcdc4; }
-:root[data-color="gece"] { --vurgu: #3a5bd9; --vurgu-yazi: #ffffff; --ikinci: #6fdcea; --koyu: #1a2660; --zemin: #eff2fb; --alan: #dce2f4; --cizgi: #ccd4ec; }
+:root[data-color="okyanus"] { --vurgu: #2f95ff; --vurgu-yazi: #0b1626; --ikinci: #7fd8ff; --koyu: #0c2f5c; }
+:root[data-color="portakal"] { --vurgu: #ff8a1f; --vurgu-yazi: #231204; --ikinci: #ffcf7a; --koyu: #5a2607; }
+:root[data-color="suyesili"] { --vurgu: #1fc0b0; --vurgu-yazi: #04211e; --ikinci: #94ebe0; --koyu: #07443f; }
+:root[data-color="bereket"] { --vurgu: #0f7a5c; --vurgu-yazi: #ffffff; --ikinci: #e3bd4a; --koyu: #0b3d2f; }
+:root[data-color="lavanta"] { --vurgu: #a48bfa; --vurgu-yazi: #170f33; --ikinci: #dccfff; --koyu: #352668; }
+:root[data-color="gul"] { --vurgu: #ef8aa3; --vurgu-yazi: #2c0c16; --ikinci: #ffc9d4; --koyu: #5e1c32; }
+:root[data-color="gunbatimi"] { --vurgu: #f56b45; --vurgu-yazi: #260a03; --ikinci: #f0a6ff; --koyu: #4e1c54; }
+:root[data-color="gece"] { --vurgu: #3a5bd9; --vurgu-yazi: #ffffff; --ikinci: #6fdcea; --koyu: #1a2660; }
+/* Açık görünümde beyaz yerler temanın çok açık tonu olur; zemin bir ton koyu ki kartlar ayrışsın. Klasik beyaz kalır. */
+:root[data-color]:not([data-color="klasik"]) { --kart: color-mix(in srgb, var(--vurgu) 8%, #fff); --zemin: color-mix(in srgb, var(--vurgu) 18%, #fff); --alan: color-mix(in srgb, var(--vurgu) 28%, #fff); --cizgi: color-mix(in srgb, var(--vurgu) 38%, #fff); --soluk: color-mix(in srgb, var(--vurgu) 12%, #434a59); }
 :root[data-theme="dark"] { --koyu: #2c3650; }
 :root[data-theme="dark"][data-color="bereket"] { --vurgu: #2fa883; --vurgu-yazi: #04211e; }
 :root[data-theme="dark"][data-color="gece"] { --vurgu: #7d97ff; --vurgu-yazi: #0b1230; }
-:root[data-theme="dark"][data-color]:not([data-color="klasik"]) { --zemin: color-mix(in srgb, var(--vurgu) 5%, #0e1016); --kart: color-mix(in srgb, var(--vurgu) 10%, #1b1e27); --alan: color-mix(in srgb, var(--vurgu) 14%, #262a35); --cizgi: color-mix(in srgb, var(--vurgu) 20%, #343946); --koyu: color-mix(in srgb, var(--vurgu) 28%, #1b1e27); }
+:root[data-theme="dark"][data-color]:not([data-color="klasik"]) { --soluk: #a3acbf; --zemin: color-mix(in srgb, var(--vurgu) 5%, #0e1016); --kart: color-mix(in srgb, var(--vurgu) 10%, #1b1e27); --alan: color-mix(in srgb, var(--vurgu) 14%, #262a35); --cizgi: color-mix(in srgb, var(--vurgu) 20%, #343946); --koyu: color-mix(in srgb, var(--vurgu) 28%, #1b1e27); }
 
 /* Çift dokununca büyümesin. */
 * { touch-action: manipulation; }
