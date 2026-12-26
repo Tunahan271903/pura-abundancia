@@ -210,6 +210,22 @@ function istatistikCiz() {
 }
 
 /* ---------- Pencereler ---------- */
+// Pencere açıkken sayfa olduğu yerde kilitlenir, kapanınca aynı yerden sürer.
+let kilitY = 0;
+function pencereAc(d) {
+  if (!document.body.classList.contains('kilitli')) {
+    kilitY = scrollY;
+    document.body.style.top = `-${kilitY}px`;
+    document.body.classList.add('kilitli');
+  }
+  d.showModal();
+}
+$$('dialog').forEach((d) => d.addEventListener('close', () => {
+  if ($('dialog[open]') || !document.body.classList.contains('kilitli')) return;
+  document.body.classList.remove('kilitli');
+  document.body.style.top = '';
+  scrollTo(0, kilitY);
+}));
 $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-kapat]')) d.close(); }));
 
 let duzenlenen = null;
@@ -233,7 +249,7 @@ function form(i, taslak = {}) {
   f.elements.izlendi.checked = !!v.izlendi;
   $('#sil').hidden = !i;
   $('#seriler').innerHTML = [...new Set(state.items.map((x) => x.seri).filter(Boolean))].map((s) => `<option value="${esc(s)}">`).join('');
-  $('#formPencere').showModal();
+  pencereAc($('#formPencere'));
 }
 // Ad yazıldıkça internette arar; seçilen sonuç formu doldurur.
 let aramaZaman, aramaNo = 0, sonuclar = [], secilen = null;
@@ -377,7 +393,7 @@ function yerAc(i) {
   yerDizi = i;
   if (!i.sezon) i.sezon = 1;
   $('#yerBaslik').textContent = i.ad;
-  yerCiz(); $('#yerPencere').showModal();
+  yerCiz(); pencereAc($('#yerPencere'));
 }
 $('#yerPencere').addEventListener('click', (e) => {
   const b = e.target.closest('[data-alan]'); if (!b) return;
@@ -402,7 +418,7 @@ function netlestirCiz() {
     ${b.secenekler.map(([ad, acik], n) => `<button data-b="${b.id}" data-n="${n}"><b>${esc(ad)}</b><span>${esc(acik)}</span></button>`).join('')}
     <button class="baska" data-b="${b.id}" data-n="-1">Başka bir şey, ben yazayım</button></section>`).join('');
 }
-$('#netlestir').addEventListener('click', () => { netlestirCiz(); $('#netPencere').showModal(); });
+$('#netlestir').addEventListener('click', () => { netlestirCiz(); pencereAc($('#netPencere')); });
 $('#netListe').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const soru = BELIRSIZLER.find((x) => x.id === b.dataset.b);
@@ -421,16 +437,28 @@ $('#netListe').addEventListener('click', (e) => {
 
 /* ---------- Ayarlar ---------- */
 const koyuMu = matchMedia('(prefers-color-scheme: dark)');
+// Diğer iki uygulamadakiyle aynı tema adları. Renkler styles.css'te, buradakiler yalnızca örnek kutucuk için.
+const COLOR_KEY = 'noche-de-cine:color';
+const RENKLER = [
+  ['klasik', 'Klasik', '#ffc83d', '#14171f'], ['okyanus', 'Okyanus', '#2f95ff', '#7fd8ff'], ['portakal', 'Portakal', '#ff8a1f', '#ffcf7a'],
+  ['suyesili', 'Su yeşili', '#1fc0b0', '#94ebe0'], ['bereket', 'Bereket', '#0f7a5c', '#e3bd4a'], ['lavanta', 'Lavanta', '#a48bfa', '#dccfff'],
+  ['gul', 'Gül kurusu', '#ef8aa3', '#ffc9d4'], ['gunbatimi', 'Gün batımı', '#f56b45', '#b44fd1'], ['gece', 'Gece mavisi', '#3a5bd9', '#6fdcea'],
+];
+$('#renkler').innerHTML = RENKLER.map(([id, ad, a, b]) => `<button data-v="${id}"><i style="background:linear-gradient(100deg, ${a} 60%, ${b} 60%)"></i>${ad}</button>`).join('');
+$('#renkler').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { localStorage.setItem(COLOR_KEY, b.dataset.v); temaUygula(); } });
 function temaUygula() {
   const t = localStorage.getItem(THEME_KEY) || 'auto';
   const koyu = t === 'dark' || (t === 'auto' && koyuMu.matches);
+  const renk = RENKLER.some(([id]) => id === localStorage.getItem(COLOR_KEY)) ? localStorage.getItem(COLOR_KEY) : 'klasik';
+  document.documentElement.dataset.color = renk;
+  $$('#renkler button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === renk));
   document.documentElement.dataset.theme = koyu ? 'dark' : 'light';
-  $('#temaRengi').content = koyu ? '#10131a' : '#eceff4';
+  $('#temaRengi').content = koyu ? '#10131a' : getComputedStyle(document.documentElement).getPropertyValue('--zemin').trim();
   $$('#tema button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === t));
 }
 koyuMu.addEventListener('change', temaUygula);
 $('#tema').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { localStorage.setItem(THEME_KEY, b.dataset.v); temaUygula(); } });
-$('#ayarlar').addEventListener('click', () => $('#ayarPencere').showModal());
+$('#ayarlar').addEventListener('click', () => pencereAc($('#ayarPencere')));
 $('#omdb').value = localStorage.getItem(OMDB_KEY) || '';
 $('#omdbKaydet').addEventListener('click', async () => {
   const key = $('#omdb').value.trim();
