@@ -309,3 +309,10 @@ dialog { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 
 /* Çift dokunmayla yakınlaştırmayı kapat */
 html, body, button, a, input, select, label, li { touch-action: manipulation; }
+
+/* Açık modda kartlar temanın çok açık tonu (Klasik beyaz kalır) */
+:root:not([data-theme="dark"])[data-color]:not([data-color="klasik"]) {
+  --card: color-mix(in srgb, var(--accent) 8%, #ffffff);
+  --field: color-mix(in srgb, var(--accent) 14%, #ffffff);
+  --bg: color-mix(in srgb, var(--accent) 13%, #f4f4f6);
+}
