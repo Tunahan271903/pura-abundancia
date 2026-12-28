@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Zinciri Kırma 2027</title>
+<meta name="claude:search" content="A Turkish habit tracker for 2027 drawn as an infinity sign made of 52 weekly circles. Marking a day adds a quarter arc, four days close the circle and colour it like a sun, and extra days add rays. White paper look with amber suns, one chart per habit. Also known as a don't break the chain calendar.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zinciri Kırma">
+<meta name="description" content="Haftada en az dört gün. 52 halka, sonsuzluk işareti.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1713" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Zinciri Kırma</h1>
+  <strong>2027</strong>
+</header>
+<nav id="chains" aria-label="Zincirlerim"></nav>
+
+<main>
+  <div id="poster"></div>
+
+  <section id="week" aria-label="Seçili hafta">
+    <svg id="ring" viewBox="-30 -32 60 60" aria-hidden="true"></svg>
+    <div id="info">
+      <div class="weeknav">
+        <button id="prev" type="button" aria-label="Önceki hafta">‹</button>
+        <h2 id="weekname"></h2>
+        <button id="next" type="button" aria-label="Sonraki hafta">›</button>
+      </div>
+      <p id="status" aria-live="polite"></p>
+    </div>
+    <div id="days" role="group" aria-label="Haftanın günleri"></div>
+    <button id="today" type="button"></button>
+  </section>
+</main>
+
+<footer>
+  <p id="total"></p>
+  <details>
+    <summary>Nasıl kullanılır?</summary>
+    <ul>
+      <li>Her halka bir hafta, içindeki sayı o haftanın pazartesisi. Haftada en az dört gün yeter, hangi dört gün olduğu sana kalmış.</li>
+      <li>Yaptığın her gün halkaya bir çeyrek ekler. Dördüncü günde halka kapanır ve boyanır. Beşinci, altıncı ve yedinci günler güneşe ışın olur.</li>
+      <li>Ölçünü küçük tut: 10 sayfa, yarım saat yürüyüş, bir sayfa yazı.</li>
+      <li>Yarım kalan hafta yarım kalır. Sıradaki halkadan devam edersin.</li>
+    </ul>
+    <p>Fikir ve takvim <a href="https://barisozcan.com/zinciri-kirma/">Barış Özcan’ın Zinciri Kırma 2027</a> takvimine ait. Bu uygulama kişisel kullanım için yapıldı, resmî değildir.</p>
+  </details>
+  <p class="tools">
+    <button id="export" type="button">Yedeği indir</button>
+    <button id="import" type="button">Yedekten yükle</button>
+    <input id="file" type="file" accept="application/json,.json" hidden>
+  </p>
+</footer>
+<p id="toast" role="status" hidden></p>
+
+<dialog id="edit" aria-labelledby="edit-title">
+  <form id="form" method="dialog">
+    <h2 id="edit-title"></h2>
+    <label for="f-name">Sonucunu hazır verseler bile yapmak istediğin şey
+      <input id="f-name" maxlength="40" placeholder="kitap okumak" autocomplete="off" required></label>
+    <label for="f-measure">Bir günün ölçüsü
+      <input id="f-measure" maxlength="40" placeholder="10 sayfa" autocomplete="off"></label>
+    <label for="f-year">Bir yıl sonra bu yılı hangi adla anacaksın?
+      <span class="suffix"><input id="f-year" maxlength="30" placeholder="okuduğum" autocomplete="off"> yıl</span></label>
+    <div class="actions">
+      <button id="delete" type="button">Zinciri sil</button>
+      <button id="cancel" type="button">Vazgeç</button>
+      <button id="save" type="submit">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
